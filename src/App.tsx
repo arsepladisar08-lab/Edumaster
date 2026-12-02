@@ -1,6 +1,7 @@
 // FILE: src/App.tsx
-// Main SPA Router, Public Sticky Navbar, Admin App Shell (Desktop Sidebar + Mobile Bottom Nav),
-// Theme Toggle (editorial-light Light/Dark), and Production-Isolated Simulation Bar (Gate W-09)
+// Lime Forest Stitch UI — Main SPA Router, Public Sticky Navbar, Admin App Shell
+// (240px Left Sidebar Desktop + Mobile Bottom Nav lg:hidden), Light/Dark Theme Toggle,
+// and Production-Isolated Simulation Bar (Gate W-09)
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
@@ -27,6 +28,17 @@ import type { SessionInfo } from './types/contract';
 
 type AppMode = 'public' | 'admin_login' | 'admin_app';
 
+const BrandMark: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
+  <span className="inline-flex items-center gap-2.5">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--outline)] bg-[var(--accent-solid)] text-sm font-extrabold text-[var(--accent-text-on-solid)]">
+      E
+    </span>
+    <span className="font-editorial text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
+      {compact ? 'EduMaster' : 'EduMaster Digital'}
+    </span>
+  </span>
+);
+
 export default function App() {
   const [mode, setMode] = useState<AppMode>('public');
   const [publicRoute, setPublicRoute] = useState<PublicRoute>({ view: 'catalog' });
@@ -40,6 +52,11 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   }, [theme]);
 
   const addToast = (variant: ToastVariant, title: string, description?: string) => {
@@ -74,7 +91,7 @@ export default function App() {
       {/* Gate W-09: Runtime /exec URL bar ONLY visible when VITE_GAS_EXEC_URL is unset */}
       {showSimulationControls && (
         <div className="border-b border-[var(--warning-solid)]/40 bg-[var(--warning-soft-bg)] px-4 py-2 text-xs text-[var(--warning-soft-text)]">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="font-semibold">
               Mode Preview Lokal — URL produksi VITE_GAS_EXEC_URL belum diatur.
             </span>
@@ -95,11 +112,11 @@ export default function App() {
                 value={simUrlInput}
                 onChange={(e) => setSimUrlInput(e.target.value)}
                 placeholder="https://script.google.com/macros/s/.../exec"
-                className="min-h-[34px] flex-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
+                className="min-h-[34px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
               />
               <button
                 type="submit"
-                className="min-h-[34px] rounded bg-[var(--accent-solid)] px-3 py-1 font-semibold text-[var(--accent-text-on-solid)]"
+                className="lf-shadow-sm lf-press min-h-[34px] rounded-lg border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-3 py-1 font-bold text-[var(--accent-text-on-solid)]"
               >
                 Terapkan
               </button>
@@ -109,23 +126,21 @@ export default function App() {
       )}
 
       {mode === 'admin_app' && session ? (
-        /* ---------- ADMIN APP SHELL (Desktop 240px Sidebar + Mobile Bottom Nav lg:hidden) ---------- */
+        /* ---------- ADMIN APP SHELL (Lime Forest Sidebar + Mobile Bottom Nav lg:hidden) ---------- */
         <div className="flex min-h-screen">
           <aside className="hidden w-60 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:flex">
-            <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <div className="flex h-16 items-center border-b border-[var(--border-subtle)] px-5">
               <button
                 type="button"
                 onClick={() => {
                   setMode('public');
                   setPublicRoute({ view: 'catalog' });
                 }}
-                className="font-editorial text-lg font-bold text-[var(--text-primary)]"
               >
-                EduMaster Digital
+                <BrandMark compact />
               </button>
-              <p className="mt-0.5 text-xs text-[var(--text-helper)]">Panel Admin • P3</p>
             </div>
-            <nav className="flex-1 space-y-1 p-3" aria-label="Navigasi Admin">
+            <nav className="flex-1 space-y-1.5 p-3" aria-label="Navigasi Admin">
               {[
                 { id: 'dashboard' as AdminTab, label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
                 { id: 'courses' as AdminTab, label: 'Kurikulum', icon: <BookOpen size={18} /> },
@@ -137,10 +152,11 @@ export default function App() {
                     key={nav.id}
                     type="button"
                     onClick={() => setAdminTab(nav.id)}
-                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3.5 text-sm font-semibold ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold transition-colors ${
                       active
-                        ? 'bg-[var(--bg-interactive)] text-[var(--accent-solid)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-base)]'
+                        ? 'bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-interactive)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span aria-hidden="true">{nav.icon}</span>
@@ -149,14 +165,14 @@ export default function App() {
                 );
               })}
             </nav>
-            <div className="space-y-2 border-t border-[var(--border-subtle)] p-4 text-xs">
+            <div className="space-y-2.5 border-t border-[var(--border-subtle)] p-4 text-xs">
               <p className="font-mono text-[var(--text-helper)]">
                 {showSimulationControls ? 'Preview Mode' : 'Terhubung /exec'} • v1.0.0
               </p>
               <button
                 type="button"
                 onClick={() => void handleAdminLogout()}
-                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
               >
                 <LogOut size={15} aria-hidden="true" />
                 Keluar Sesi
@@ -165,19 +181,19 @@ export default function App() {
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-4 backdrop-blur-md sm:px-6">
-              <span className="font-editorial text-base font-bold text-[var(--text-primary)] lg:hidden">
-                EduMaster Admin
-              </span>
-              <span className="hidden text-xs font-medium text-[var(--text-helper)] lg:inline">
-                Masuk sebagai <strong className="text-[var(--text-primary)]">{session.sub}</strong>
+            <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-md sm:px-6">
+              <div className="lg:hidden">
+                <BrandMark compact />
+              </div>
+              <span className="hidden text-xs font-semibold text-[var(--text-helper)] lg:inline">
+                Panel Admin • Masuk sebagai <strong className="text-[var(--text-primary)]">{session.sub}</strong>
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
                   aria-label="Ganti tema terang atau gelap"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)]"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
                 >
                   {theme === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
                 </button>
@@ -185,7 +201,7 @@ export default function App() {
                   type="button"
                   onClick={() => void handleAdminLogout()}
                   aria-label="Keluar Sesi"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)] lg:hidden"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)] lg:hidden"
                 >
                   <LogOut size={16} aria-hidden="true" />
                 </button>
@@ -213,8 +229,10 @@ export default function App() {
                   key={nav.id}
                   type="button"
                   onClick={() => setAdminTab(nav.id)}
-                  className={`flex min-h-[44px] min-w-[72px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-semibold ${
-                    active ? 'text-[var(--accent-solid)]' : 'text-[var(--text-helper)]'
+                  className={`flex min-h-[44px] min-w-[78px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-bold ${
+                    active
+                      ? 'bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]'
+                      : 'text-[var(--text-helper)]'
                   }`}
                 >
                   <span aria-hidden="true">{nav.icon}</span>
@@ -225,29 +243,38 @@ export default function App() {
           </nav>
         </div>
       ) : (
-        /* ---------- PUBLIC & STUDENT SURFACE ---------- */
+        /* ---------- PUBLIC & STUDENT SURFACE (Lime Forest Sticky Navbar) ---------- */
         <>
-          <header className="sticky top-0 z-20 h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/90 backdrop-blur-md">
-            <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+          <header className="sticky top-0 z-20 h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/95 backdrop-blur-md">
+            <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
               <button
                 type="button"
                 onClick={() => {
                   setMode('public');
                   setPublicRoute({ view: 'catalog' });
                 }}
-                className="font-editorial text-xl font-bold tracking-tight text-[var(--text-primary)]"
               >
-                EduMaster Digital
+                <BrandMark />
               </button>
 
-              <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Navigasi Publik">
+              <nav className="flex items-center gap-1.5 sm:gap-2.5" aria-label="Navigasi Publik">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('public');
+                    setPublicRoute({ view: 'catalog' });
+                  }}
+                  className="hidden min-h-[40px] items-center rounded-xl px-3 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-interactive)] hover:text-[var(--text-primary)] md:inline-flex"
+                >
+                  Katalog Kursus
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setMode('public');
                     setPublicRoute({ view: 'learn_portal' });
                   }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-interactive)] sm:text-sm"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)] sm:text-sm"
                 >
                   <KeyRound size={15} aria-hidden="true" />
                   <span>Ruang Belajar</span>
@@ -255,7 +282,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={openAdminArea}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
+                  className="lf-shadow-sm lf-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-text-on-solid)] sm:text-sm"
                 >
                   <Shield size={14} aria-hidden="true" />
                   <span>Admin</span>
@@ -264,7 +291,7 @@ export default function App() {
                   type="button"
                   onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
                   aria-label="Ganti tema terang atau gelap"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
                 >
                   {theme === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
                 </button>

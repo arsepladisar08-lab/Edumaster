@@ -87,10 +87,11 @@ export const AdminLoginScreen: React.FC<{
       >
         &larr; Kembali ke Katalog Publik
       </button>
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-solid)]">
-          EduMaster Digital
-        </p>
+      <div className="lf-shadow rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-surface)] p-6 sm:p-8">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--outline)] bg-[var(--accent-solid)] text-sm font-extrabold text-[var(--accent-text-on-solid)]">E</span>
+          <span className="font-editorial text-lg font-extrabold text-[var(--text-primary)]">EduMaster Digital</span>
+        </div>
         <h1 className="mt-1.5 font-editorial text-2xl font-bold text-[var(--text-primary)]">
           Login Panel Admin
         </h1>
@@ -137,7 +138,7 @@ export const AdminLoginScreen: React.FC<{
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-solid)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-text-on-solid)] disabled:opacity-50"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-5 py-2.5 text-sm font-bold text-[var(--accent-text-on-solid)] disabled:opacity-50"
           >
             {submitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
             Masuk Panel Admin
@@ -320,7 +321,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                 setCourseDrawerOpen(true);
                 onChangeTab('courses');
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-xs font-semibold text-[var(--accent-text-on-solid)]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)]"
             >
               <Plus size={15} aria-hidden="true" />
               Tambah Kursus
@@ -358,12 +359,12 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
           ].map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)]"
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)]"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[var(--text-helper)]">{kpi.label}</span>
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-interactive)] text-[var(--accent-solid)]"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-interactive)] text-[var(--script-accent)]"
                   aria-hidden="true"
                 >
                   {kpi.icon}
@@ -378,7 +379,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-7">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-7">
             <div className="flex items-center justify-between">
               <h2 className="font-editorial text-lg font-bold text-[var(--text-primary)]">
                 Antrean Verifikasi Terbaru
@@ -386,7 +387,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
               <button
                 type="button"
                 onClick={() => onChangeTab('enrollments')}
-                className="text-xs font-semibold text-[var(--accent-solid)] hover:underline"
+                className="text-xs font-semibold text-[var(--script-accent)] hover:underline"
               >
                 Lihat Semua
               </button>
@@ -424,7 +425,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
             )}
           </div>
 
-          <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-5">
+          <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-5">
             <h2 className="font-editorial text-lg font-bold text-[var(--text-primary)]">
               Diagnostik &amp; Keamanan
             </h2>
@@ -533,7 +534,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--accent-text-on-solid)]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-bold text-[var(--accent-text-on-solid)]"
             >
               Lanjut Verifikasi PIN
             </button>
@@ -575,14 +576,14 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
               setEditingCourse(null);
               setCourseDrawerOpen(true);
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--accent-text-on-solid)]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-bold text-[var(--accent-text-on-solid)]"
           >
             <Plus size={16} aria-hidden="true" />
             Tambah Kursus
           </button>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
           {/* Toolbar */}
           <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
@@ -611,7 +612,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                   onClick={() => setCourseStatusFilter(st)}
                   className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold ${
                     courseStatusFilter === st
-                      ? 'border-[var(--accent-solid)] bg-[var(--accent-solid)] text-[var(--accent-text-on-solid)]'
+                      ? 'border-[var(--outline)] bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -881,7 +882,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
         </button>
       </div>
 
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
         <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
             <label htmlFor="admin-enroll-search" className="sr-only">
@@ -909,7 +910,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                 onClick={() => setEnrollStatusFilter(st)}
                 className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold ${
                   enrollStatusFilter === st
-                    ? 'border-[var(--accent-solid)] bg-[var(--accent-solid)] text-[var(--accent-text-on-solid)]'
+                    ? 'border-[var(--outline)] bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -955,7 +956,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                         href={enr.payment_proof_file_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-solid)] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--script-accent)] hover:underline"
                       >
                         <ExternalLink size={13} aria-hidden="true" />
                         Buka Bukti Privat
@@ -1039,7 +1040,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                     href={enr.payment_proof_file_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-solid)]"
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--script-accent)]"
                   >
                     <ExternalLink size={13} aria-hidden="true" />
                     Bukti Privat
@@ -1052,7 +1053,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                   setVerifyingEnrollment(enr);
                   setAdminNotes(enr.admin_notes || '');
                 }}
-                className="min-h-[42px] w-full rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-xs font-semibold text-[var(--accent-text-on-solid)]"
+                className="min-h-[42px] w-full rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)]"
               >
                 Tinjau &amp; Verifikasi
               </button>
@@ -1102,7 +1103,7 @@ export const AdminViews: React.FC<AdminViewsProps> = ({ activeTab, onChangeTab, 
                 href={verifyingEnrollment.payment_proof_file_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2 text-sm font-semibold text-[var(--accent-solid)] hover:bg-[var(--bg-interactive)]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2 text-sm font-semibold text-[var(--script-accent)] hover:bg-[var(--bg-interactive)]"
               >
                 <ExternalLink size={16} aria-hidden="true" />
                 Buka Bukti Transfer di Google Drive (Privat)
@@ -1284,7 +1285,7 @@ const CourseFormDrawer: React.FC<{
             </select>
           </div>
         </div>
-        <button type="submit" disabled={saving} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--accent-text-on-solid)] disabled:opacity-50">
+        <button type="submit" disabled={saving} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-bold text-[var(--accent-text-on-solid)] disabled:opacity-50">
           {saving && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
           Simpan Kursus
         </button>
@@ -1391,7 +1392,7 @@ const ModuleManagerDrawer: React.FC<{
     >
       <div className="space-y-6">
         <form onSubmit={handleSaveModule} className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-solid)]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--script-accent)]">
             {editingMod ? `Edit Modul ${editingMod.id}` : 'Tambah Modul Baru'}
           </p>
           <div>
@@ -1428,7 +1429,7 @@ const ModuleManagerDrawer: React.FC<{
             Jadikan pratinjau gratis (terbuka di halaman publik)
           </label>
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-xs font-semibold text-[var(--accent-text-on-solid)]">
+            <button type="submit" disabled={saving} className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg lf-shadow-sm lf-press border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)]">
               {editingMod ? 'Simpan Perubahan' : 'Tambah Modul'}
             </button>
             {editingMod && (
@@ -1444,7 +1445,7 @@ const ModuleManagerDrawer: React.FC<{
         ) : (
           <div className="space-y-3">
             {modules.map((m) => (
-              <div key={m.id} className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div key={m.id} className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-semibold text-[var(--text-primary)]">

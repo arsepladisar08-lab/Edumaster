@@ -1,4 +1,4 @@
-@import './styles/editorial-light.css';
+@import './styles/lime-forest.css';
 
 @tailwind base;
 @tailwind components;
@@ -12,5 +12,9 @@
   }
   h1, h2, .font-editorial {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .font-script {
+    font-family: var(--font-script);
   }
 }

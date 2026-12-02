@@ -1,10 +1,5 @@
 // FILE: src/components/ImageUploader.tsx
-// Gate W-09, W-11, U-10, G-09:
-// - <canvas> compression <= 1 MB for images (COURSES thumbnail & ENROLLMENTS payment proof)
-// - Supports private document uploads for MODULES (PDF/DOCX/PPTX/ZIP <= 10 MB)
-// - NO capture attribute on <input type="file">
-// - 5 states (idle, compressing, uploading, error, done) + RECOVERY retry
-// - Strictly verifies uploadRes.status === 'success' && uploadRes.code === 'OK'
+// Lime Forest Stitch UI — Gate W-09, W-11, U-10, G-09
 import React, { useRef, useState } from 'react';
 import { Upload, CheckCircle2, AlertCircle, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { callGas, isGasOk } from '../lib/gasClient';
@@ -131,8 +126,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     }
     setSelectedFile(file);
     if (mode === 'image') {
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+      setPreviewUrl(URL.createObjectURL(file));
     } else {
       setPreviewUrl('');
     }
@@ -186,7 +180,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         { includeAuth: !uploadNonce }
       );
 
-      // Gate W-09: strictly verify status === 'success' && code === 'OK'
       if (uploadRes.status === 'success' && uploadRes.code === 'OK' && uploadRes.data) {
         setState('done');
         onSuccess({
@@ -207,19 +200,19 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
+    <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <label
             htmlFor={`uploader-${entity}-${entityId}`}
-            className="block text-sm font-semibold text-[var(--text-primary)]"
+            className="block text-sm font-bold text-[var(--text-primary)]"
           >
             {label}
           </label>
           <p className="mt-0.5 text-xs text-[var(--text-helper)]">{helperText}</p>
         </div>
         {isPrivate && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--script-accent)]">
             <ShieldCheck size={14} aria-hidden="true" />
             Drive Privat
           </span>
@@ -233,16 +226,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         accept={acceptAttr}
         onChange={handleFileChange}
         disabled={state === 'compressing' || state === 'uploading'}
-        className="block w-full cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-base text-[var(--text-secondary)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--bg-interactive)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)] sm:text-sm"
+        className="block w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-base text-[var(--text-secondary)] file:mr-3 file:rounded-lg file:border file:border-[var(--outline)] file:bg-[var(--bg-interactive)] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[var(--text-primary)] sm:text-sm"
       />
 
       {previewUrl && (
-        <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <img
-            src={previewUrl}
-            alt="Pratinjau berkas terpilih"
-            className="max-h-48 w-full object-contain"
-          />
+        <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <img src={previewUrl} alt="Pratinjau berkas terpilih" className="max-h-48 w-full object-contain" />
         </div>
       )}
 
@@ -255,11 +244,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       {state === 'error' && errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg bg-[var(--danger-soft-bg)] p-3 text-xs font-medium text-[var(--danger-soft-text)]"
+          className="flex items-start gap-2 rounded-xl bg-[var(--danger-soft-bg)] p-3 text-xs font-semibold text-[var(--danger-soft-text)]"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <p className="font-semibold">Mode Recovery — Unggah Gagal</p>
+            <p className="font-bold">Mode Recovery — Unggah Gagal</p>
             <p className="mt-0.5">{errorMsg}</p>
           </div>
         </div>
@@ -268,7 +257,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       {state === 'done' && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-lg bg-[var(--success-soft-bg)] p-3 text-xs font-semibold text-[var(--success-soft-text)]"
+          className="flex items-center gap-2 rounded-xl bg-[var(--success-soft-bg)] p-3 text-xs font-bold text-[var(--success-soft-text)]"
         >
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Berkas berhasil diunggah dan terverifikasi.</span>
@@ -280,7 +269,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           type="button"
           onClick={executeUpload}
           disabled={!selectedFile || state === 'compressing' || state === 'uploading' || state === 'done'}
-          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-[var(--accent-text-on-solid)] disabled:opacity-50"
+          className="lf-shadow-sm lf-press inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-bold text-[var(--accent-text-on-solid)] disabled:opacity-50"
         >
           {state === 'compressing' || state === 'uploading' ? (
             <>
