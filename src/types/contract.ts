@@ -1,5 +1,5 @@
 // FILE: src/types/contract.ts
-// 100% synced with GASLY_CONTRACT.json (v1.0.0) & BACKEND_HANDOFF_SUMMARY
+// 100% synced with GASLY_CONTRACT.json (v1.2.0)
 
 export type GasCode =
   | 'OK'
@@ -62,7 +62,12 @@ export type ActionName =
   | 'file.upload'
   | 'file.delete'
   | 'admin.diagnostics'
-  | 'admin.purgeSeed';
+  | 'admin.purgeSeed'
+  | 'student.register'
+  | 'student.login'
+  | 'student.google'
+  | 'student.dashboard'
+  | 'student.claimToken';
 
 export interface CourseRecord {
   id: string;
@@ -116,8 +121,12 @@ export interface ProgressSummary {
 export interface EnrollmentRecord {
   id: string;
   course_id: string;
+  student_id?: string;
   course_title?: string;
   course_slug?: string;
+  course_category?: string;
+  course_thumbnail_file_id?: string;
+  course_thumbnail_file_url?: string;
   student_name: string;
   student_email?: string;
   student_whatsapp?: string;
@@ -134,6 +143,32 @@ export interface EnrollmentRecord {
   updated_at?: string;
   is_deleted?: boolean;
   progress?: ProgressSummary;
+}
+
+export interface StudentProfile {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  whatsapp: string;
+  avatar_url: string;
+  has_google: boolean;
+  status: string;
+  created_at: string;
+}
+
+export interface StudentKpi {
+  total_enrollments: number;
+  active_courses: number;
+  completed_modules: number;
+  total_modules: number;
+  avg_progress_percent: number;
+}
+
+export interface StudentDashboardData {
+  student: StudentProfile;
+  kpi: StudentKpi;
+  enrollments: EnrollmentRecord[];
 }
 
 export interface SessionInfo {
