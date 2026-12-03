@@ -1,5 +1,5 @@
 // FILE: src/types/contract.ts
-// 100% synced with GASLY_CONTRACT.json (v1.2.0)
+// 100% synced with GASLY_CONTRACT.json (v2.0.0)
 
 export type GasCode =
   | 'OK'
@@ -29,6 +29,7 @@ export interface GasEnvelope<T = unknown> {
 export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type ModuleStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type ModuleContentType = 'VIDEO' | 'WEBBOOK';
+export type ProductType = 'E_COURSE' | 'WEBBOOK' | 'DIGITAL_FILE' | 'EVENT_WEBINAR';
 export type PaymentStatus =
   | 'PENDING_PAYMENT'
   | 'WAITING_VERIFICATION'
@@ -67,7 +68,14 @@ export type ActionName =
   | 'student.login'
   | 'student.google'
   | 'student.dashboard'
-  | 'student.claimToken';
+  | 'student.claimToken'
+  | 'coupons.validate'
+  | 'coupons.list'
+  | 'coupons.create'
+  | 'coupons.delete'
+  | 'affiliates.list'
+  | 'affiliates.create'
+  | 'certificate.verify';
 
 export interface CourseRecord {
   id: string;
@@ -78,6 +86,14 @@ export interface CourseRecord {
   instructor_name: string;
   summary: string;
   price_idr: number;
+  compare_at_price_idr?: number;
+  product_type?: ProductType;
+  order_bump_course_id?: string;
+  order_bump_price_idr?: number;
+  event_datetime?: string;
+  event_meeting_url?: string;
+  event_quota?: number;
+  digital_asset_url?: string;
   duration_minutes: number;
   thumbnail_file_id: string;
   thumbnail_file_url: string;
@@ -97,6 +113,9 @@ export interface ModuleRecord {
   video_embed_url?: string;
   content_type?: ModuleContentType;
   content_html?: string;
+  unlock_after_days?: number;
+  is_locked_drip?: boolean;
+  unlock_date_iso?: string;
   duration_minutes: number;
   material_file_id?: string;
   material_file_url?: string;
@@ -139,10 +158,47 @@ export interface EnrollmentRecord {
   verified_by?: string;
   verified_at?: string;
   admin_notes?: string;
+  coupon_code?: string;
+  discount_idr?: number;
+  order_bump_course_id?: string;
+  order_bump_amount_idr?: number;
+  affiliate_code?: string;
+  affiliate_commission_idr?: number;
+  utm_source?: string;
+  utm_campaign?: string;
+  certificate_number?: string;
+  certificate_issued_at?: string;
   created_at: string;
   updated_at?: string;
   is_deleted?: boolean;
   progress?: ProgressSummary;
+}
+
+export interface CouponRecord {
+  id: string;
+  code: string;
+  discount_type: 'PERCENT' | 'FIXED';
+  discount_value: number;
+  max_uses: number;
+  used_count: number;
+  expires_at?: string;
+  course_id?: string;
+  status: string;
+  created_at?: string;
+}
+
+export interface AffiliateRecord {
+  id: string;
+  code: string;
+  name: string;
+  email: string;
+  whatsapp?: string;
+  commission_pct: number;
+  status: string;
+  referrals?: number;
+  approved_sales?: number;
+  total_commission_idr?: number;
+  created_at?: string;
 }
 
 export interface StudentProfile {

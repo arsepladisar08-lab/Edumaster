@@ -8,10 +8,12 @@ import {
   ClipboardCheck,
   LogOut,
   Shield,
-  GraduationCap
+  GraduationCap,
+  Tag
 } from 'lucide-react';
 import {
   callGas,
+  captureAttributionFromUrl,
   clearSession,
   clearStudentSession,
   getExecUrl,
@@ -62,6 +64,10 @@ export default function App() {
   const [simUrlInput, setSimUrlInput] = useState(() => getExecUrl());
 
   const showSimulationControls = isSimulationMode();
+
+  useEffect(() => {
+    captureAttributionFromUrl();
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -181,7 +187,8 @@ export default function App() {
               {[
                 { id: 'dashboard' as AdminTab, label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
                 { id: 'courses' as AdminTab, label: 'Kurikulum', icon: <BookOpen size={18} /> },
-                { id: 'enrollments' as AdminTab, label: 'Verifikasi', icon: <ClipboardCheck size={18} /> }
+                { id: 'enrollments' as AdminTab, label: 'Verifikasi', icon: <ClipboardCheck size={18} /> },
+                { id: 'growth' as AdminTab, label: 'Kupon & Afiliasi', icon: <Tag size={18} /> }
               ].map((nav) => {
                 const active = adminTab === nav.id;
                 return (
@@ -204,7 +211,7 @@ export default function App() {
             </nav>
             <div className="space-y-2.5 border-t border-[var(--border-subtle)] p-4 text-xs">
               <p className="font-mono text-[var(--text-helper)]">
-                {showSimulationControls ? 'Preview Mode' : 'Terhubung /exec'} • v1.2.0
+                {showSimulationControls ? 'Preview Mode' : 'Terhubung /exec'} • v2.0.0
               </p>
               <button
                 type="button"
@@ -250,7 +257,8 @@ export default function App() {
             {[
               { id: 'dashboard' as AdminTab, label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
               { id: 'courses' as AdminTab, label: 'Kurikulum', icon: <BookOpen size={18} /> },
-              { id: 'enrollments' as AdminTab, label: 'Verifikasi', icon: <ClipboardCheck size={18} /> }
+              { id: 'enrollments' as AdminTab, label: 'Verifikasi', icon: <ClipboardCheck size={18} /> },
+                { id: 'growth' as AdminTab, label: 'Kupon & Afiliasi', icon: <Tag size={18} /> }
             ].map((nav) => {
               const active = adminTab === nav.id;
               return (

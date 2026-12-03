@@ -28,6 +28,7 @@ import { SlideOverDrawer } from './SlideOverDrawer';
 import { StepUpPinModal } from './StepUpPinModal';
 import { ImageUploader } from './ImageUploader';
 import { StatusBadge } from './StatusBadge';
+import { AdminGrowthTab } from './AdminGrowthTab';
 import type {
   ActionName,
   CourseRecord,
@@ -40,7 +41,7 @@ import type {
 } from '../types/contract';
 import type { ToastVariant } from './SonnerToast';
 
-export type AdminTab = 'dashboard' | 'courses' | 'enrollments';
+export type AdminTab = 'dashboard' | 'courses' | 'enrollments' | 'growth';
 
 /* ---------- S06: Login Admin (/admin/login) — Gate U-11 (No Google Sign-In) ---------- */
 export const AdminLoginScreen: React.FC<{
@@ -1339,6 +1340,7 @@ const ModuleManagerDrawer: React.FC<{
   const [contentHtml, setContentHtml] = useState('');
   const [order, setOrder] = useState('1');
   const [duration, setDuration] = useState('30');
+  const [unlockDays, setUnlockDays] = useState('0');
   const [isFree, setIsFree] = useState(false);
   const [status, setStatus] = useState<ModuleStatus>('PUBLISHED');
   const [saving, setSaving] = useState(false);
@@ -1352,6 +1354,7 @@ const ModuleManagerDrawer: React.FC<{
     setContentHtml('');
     setOrder(String(modules.length + 1));
     setDuration('30');
+    setUnlockDays('0');
     setIsFree(false);
     setStatus('PUBLISHED');
   };
@@ -1369,6 +1372,7 @@ const ModuleManagerDrawer: React.FC<{
       video_embed_url: videoUrl.trim(),
       content_html: contentType === 'WEBBOOK' ? contentHtml.trim() : '',
       duration_minutes: Number(duration) || 0,
+      unlock_after_days: Number(unlockDays) || 0,
       is_free_preview: isFree,
       status
     };
@@ -1444,6 +1448,10 @@ const ModuleManagerDrawer: React.FC<{
                 <option value="DRAFT">DRAFT</option>
               </select>
             </div>
+          </div>
+          <div>
+            <label htmlFor="m-drip" className="block text-xs font-medium">Drip Content — Buka Setelah H+ (hari, 0 = langsung terbuka)</label>
+            <input id="m-drip" type="number" min={0} value={unlockDays} onChange={(e) => setUnlockDays(e.target.value)} className="mt-1 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs tabular-nums" />
           </div>
           <label className="flex min-h-[36px] items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
             <input type="checkbox" checked={isFree} onChange={(e) => setIsFree(e.target.checked)} />

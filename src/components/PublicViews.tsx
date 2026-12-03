@@ -24,9 +24,11 @@ import {
   ShieldCheck,
   BarChart3,
   GraduationCap,
-  Check
+  Check,
+  Award,
+  Tag
 } from 'lucide-react';
-import { callGas, getStudentSession, isGasOk } from '../lib/gasClient';
+import { callGas, getSavedAttribution, getStudentSession, isGasOk } from '../lib/gasClient';
 import {
   driveImageFallbackUrl,
   driveImageUrl,
@@ -38,6 +40,8 @@ import { ImageUploader } from './ImageUploader';
 import { StatusBadge } from './StatusBadge';
 import { WebBookReader } from './WebBookReader';
 import { Reveal } from './Reveal';
+import { DynamicWatermark } from './DynamicWatermark';
+import { CertificateModal } from './CertificateModal';
 import type {
   CourseRecord,
   EnrollmentRecord,
@@ -505,9 +509,16 @@ const CatalogScreen: React.FC<{
                       Pengajar: <strong className="text-[var(--text-primary)]">{course.instructor_name}</strong>
                     </p>
                     <div className="mt-auto flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
-                      <span className="font-editorial text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                        {formatCurrencyIdr(course.price_idr)}
-                      </span>
+                      <div>
+                        {Number(course.compare_at_price_idr || 0) > Number(course.price_idr || 0) && (
+                          <span className="block text-[11px] font-semibold line-through tabular-nums text-[var(--text-helper)]">
+                            {formatCurrencyIdr(Number(course.compare_at_price_idr))}
+                          </span>
+                        )}
+                        <span className="font-editorial text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                          {formatCurrencyIdr(course.price_idr)}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => onNavigate({ view: 'course_detail', slug: course.slug })}
@@ -669,6 +680,7 @@ const CourseDetailScreen: React.FC<{
         { includeAuth: false }
       );
       if (isGasOk(res) && res.data) {
+        if (res.data.enrollment) setEnrMeta(res.data.enrollment);
         setCourse(res.data.course);
         setModules(res.data.modules || []);
         const firstFree = (res.data.modules || []).find((m) => m.is_free_preview && (m.video_embed_url || (m.content_type === 'WEBBOOK' && m.content_html)));
@@ -1127,11 +1139,93 @@ const EnrollScreen: React.FC<{
           {course ? (
             <div className="space-y-3 text-sm">
               <p className="font-bold text-[var(--text-primary)]">{course.title}</p>
-              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                <span className="text-[var(--text-helper)]">Nominal</span>
-                <span className="font-extrabold tabular-nums text-[var(--text-primary)]">
-                  {formatCurrencyIdr(course.price_idr)}
-                </span>
+              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                <label htmlFor="checkout-coupon" className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                  <Tag size={13} aria-hidden="true" />
+                  Kode Kupon Diskon (Opsional)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="checkout-coupon"
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="mis. RADAR20"
+                    className="min-h-[38px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 font-mono text-xs uppercase"
+                  />
+                  <button
+                    type="button"
+                    disabled={validatingCoupon || !couponInput.trim()}
+                    onClick={async () => {
+                      setValidatingCoupon(true);
+                      const cRes = await callGas<{ code: string; discount_idr: number }>(
+                        'coupons.validate',
+                        { code: couponInput.trim().toUpperCase(), course_id: course.id },
+                        { includeAuth: false }
+                      );
+                      setValidatingCoupon(false);
+                      if (isGasOk(cRes) && cRes.data) {
+                        setAppliedCoupon({ code: cRes.data.code, discount_idr: cRes.data.discount_idr });
+                        onToast('success', `Kupon ${cRes.data.code} diterapkan`, `Hemat ${formatCurrencyIdr(cRes.data.discount_idr)}`);
+                      } else {
+                        setAppliedCoupon(null);
+                        onToast('error', 'Kupon tidak berlaku', cRes.message);
+                      }
+                    }}
+                    className="min-h-[38px] rounded-lg border border-[var(--outline)] bg-[var(--bg-interactive)] px-3 text-xs font-bold text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    {validatingCoupon ? '...' : 'Terapkan'}
+                  </button>
+                </div>
+              </div>
+
+              {course.order_bump_course_id && Number(course.order_bump_price_idr || 0) > 0 && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-dashed border-[var(--outline)] bg-[var(--bg-interactive)] p-3 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={includeOrderBump}
+                    onChange={(e) => setIncludeOrderBump(e.target.checked)}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    <strong className="block text-[var(--text-primary)]">
+                      Penawaran Spesial 1-Klik (+{formatCurrencyIdr(Number(course.order_bump_price_idr))})
+                    </strong>
+                    Tambahkan paket pendamping eksklusif langsung dalam transaksi ini.
+                  </span>
+                </label>
+              )}
+
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-helper)]">Harga Program</span>
+                  <span className="tabular-nums font-semibold">{formatCurrencyIdr(course.price_idr)}</span>
+                </div>
+                {appliedCoupon && (
+                  <div className="flex items-center justify-between text-xs text-[var(--script-accent)]">
+                    <span>Diskon ({appliedCoupon.code})</span>
+                    <span className="tabular-nums font-bold">-{formatCurrencyIdr(appliedCoupon.discount_idr)}</span>
+                  </div>
+                )}
+                {includeOrderBump && Number(course.order_bump_price_idr || 0) > 0 && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[var(--text-helper)]">Order Bump</span>
+                    <span className="tabular-nums font-semibold">+{formatCurrencyIdr(Number(course.order_bump_price_idr))}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2">
+                  <span className="font-bold text-[var(--text-primary)]">Total Bayar</span>
+                  <span className="font-editorial text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                    {formatCurrencyIdr(
+                      Math.max(
+                        0,
+                        Number(course.price_idr || 0) -
+                          (appliedCoupon ? appliedCoupon.discount_idr : 0) +
+                          (includeOrderBump ? Number(course.order_bump_price_idr || 0) : 0)
+                      )
+                    )}
+                  </span>
+                </div>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-interactive)] p-3.5 text-xs text-[var(--text-secondary)]">
                 <p className="font-bold text-[var(--text-primary)]">Rekening Tujuan Transfer</p>
@@ -1306,6 +1400,14 @@ const LearningWorkspaceScreen: React.FC<{
   });
   const [activeModId, setActiveModId] = useState<string>('');
   const [savingProgress, setSavingProgress] = useState(false);
+  const [enrMeta, setEnrMeta] = useState<{
+    id: string;
+    student_name: string;
+    student_email?: string;
+    certificate_number?: string;
+    certificate_issued_at?: string;
+  } | null>(null);
+  const [showCertModal, setShowCertModal] = useState(false);
 
   useEffect(() => {
     const loadWorkspace = async () => {
@@ -1313,6 +1415,13 @@ const LearningWorkspaceScreen: React.FC<{
       setErrorMsg('');
       const useStudentSession = Boolean(enrollmentId && !token);
       const res = await callGas<{
+        enrollment?: {
+          id: string;
+          student_name: string;
+          student_email?: string;
+          certificate_number?: string;
+          certificate_issued_at?: string;
+        };
         course: CourseRecord;
         modules: ModuleRecord[];
         progress: ProgressSummary;
@@ -1347,7 +1456,7 @@ const LearningWorkspaceScreen: React.FC<{
     setSavingProgress(true);
 
     const useStudentSession = Boolean(enrollmentId && !token);
-    const res = await callGas<{ progress: ProgressSummary }>(
+    const res = await callGas<{ progress: ProgressSummary; certificate_number?: string }>(
       'progress.record',
       {
         ...(useStudentSession ? { enrollment_id: enrollmentId } : { tracking_token: token }),
@@ -1361,6 +1470,9 @@ const LearningWorkspaceScreen: React.FC<{
     setSavingProgress(false);
     if (isGasOk(res) && res.data) {
       setProgress(res.data.progress);
+      if (res.data.certificate_number) {
+        setEnrMeta((prev) => (prev ? { ...prev, certificate_number: res.data?.certificate_number } : prev));
+      }
       setModules((prev) =>
         prev.map((item) =>
           item.id === mod.id
@@ -1484,17 +1596,77 @@ const LearningWorkspaceScreen: React.FC<{
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
-            {activeModule.content_type === 'WEBBOOK' && activeModule.content_html ? (
-              <WebBookReader
-                moduleId={activeModule.id}
-                title={activeModule.title}
-                contentHtml={activeModule.content_html}
-                initialAnswersJson={activeModule.worksheet_answers_json}
-                saving={savingProgress}
-                onSaveAnswers={(jsonStr) => saveWorksheetAnswers(activeModule, jsonStr)}
-              />
+            {progress.progress_percent >= 100 && enrMeta?.certificate_number && (
+              <div className="lf-shadow flex flex-col gap-3 rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-interactive)] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--outline)] bg-[var(--accent-solid)] text-[var(--accent-text-on-solid)]">
+                    <Award size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-extrabold text-[var(--text-primary)]">
+                      Selamat! E-Certificate Anda Telah Terbit
+                    </p>
+                    <p className="font-mono text-xs text-[var(--script-accent)]">
+                      No. Seri: {enrMeta.certificate_number}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCertModal(true)}
+                  className="btn-micro lf-shadow-sm inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)]"
+                >
+                  <Award size={14} aria-hidden="true" />
+                  Buka &amp; Cetak Sertifikat
+                </button>
+              </div>
+            )}
+
+            {activeModule.is_locked_drip ? (
+              <div className="lf-shadow flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--outline)] bg-[var(--bg-surface)] px-6 py-16 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bg-interactive)] text-[var(--script-accent)]">
+                  <Lock size={22} aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 font-editorial text-xl font-extrabold text-[var(--text-primary)]">
+                  Materi Terjadwal (Drip Content)
+                </h3>
+                <p className="mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
+                  Modul ini akan terbuka otomatis pada{' '}
+                  <strong>
+                    {activeModule.unlock_date_iso
+                      ? new Date(activeModule.unlock_date_iso).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric'
+                        })
+                      : `H+${activeModule.unlock_after_days}`}
+                  </strong>{' '}
+                  agar Anda dapat menyelesaikan praktik bab sebelumnya secara optimal.
+                </p>
+              </div>
+            ) : activeModule.content_type === 'WEBBOOK' && activeModule.content_html ? (
+              <div className="relative">
+                <DynamicWatermark
+                  studentName={enrMeta?.student_name}
+                  studentEmail={enrMeta?.student_email}
+                  enrollmentId={enrMeta?.id}
+                />
+                <WebBookReader
+                  moduleId={activeModule.id}
+                  title={activeModule.title}
+                  contentHtml={activeModule.content_html}
+                  initialAnswersJson={activeModule.worksheet_answers_json}
+                  saving={savingProgress}
+                  onSaveAnswers={(jsonStr) => saveWorksheetAnswers(activeModule, jsonStr)}
+                />
+              </div>
             ) : (
-              <div className="lf-shadow aspect-video overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[#142218]">
+              <div className="lf-shadow relative aspect-video overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[#142218]">
+                <DynamicWatermark
+                  studentName={enrMeta?.student_name}
+                  studentEmail={enrMeta?.student_email}
+                  enrollmentId={enrMeta?.id}
+                />
                 {activeModule.video_embed_url ? (
                   <iframe
                     src={activeModule.video_embed_url}
@@ -1509,6 +1681,18 @@ const LearningWorkspaceScreen: React.FC<{
                   </div>
                 )}
               </div>
+            )}
+
+            {enrMeta?.certificate_number && (
+              <CertificateModal
+                open={showCertModal}
+                onClose={() => setShowCertModal(false)}
+                certificateNumber={enrMeta.certificate_number}
+                issuedAt={enrMeta.certificate_issued_at}
+                studentName={enrMeta.student_name}
+                courseTitle={course.title}
+                instructorName={course.instructor_name}
+              />
             )}
 
             <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-start sm:justify-between">

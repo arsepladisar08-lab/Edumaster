@@ -159,7 +159,10 @@ const MUTATION_ACTIONS = new Set<ActionName>([
   'file.delete',
   'admin.purgeSeed',
   'student.register',
-  'student.claimToken'
+  'student.claimToken',
+  'coupons.create',
+  'coupons.delete',
+  'affiliates.create'
 ]);
 
 export async function callGas<T = unknown>(
@@ -269,4 +272,49 @@ export async function callGas<T = unknown>(
     code: 'INTERNAL_ERROR',
     meta: { timestamp: new Date().toISOString() }
   };
+}
+
+
+const ATTRIBUTION_KEY = 'edumaster_attribution_v1';
+
+export interface SavedAttribution {
+  affiliate_code: string;
+  utm_source: string;
+  utm_campaign: string;
+}
+
+export function captureAttributionFromUrl(): void {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const ref = (params.get('ref') || '').trim().toUpperCase();
+    const utmSource = (params.get('utm_source') || '').trim();
+    const utmCampaign = (params.get('utm_campaign') || '').trim();
+    if (!ref && !utmSource && !utmCampaign) return;
+    const prev = getSavedAttribution();
+    const next: SavedAttribution = {
+      affiliate_code: ref || prev.affiliate_code,
+      utm_source: utmSource || prev.utm_source,
+      utm_campaign: utmCampaign || prev.utm_campaign
+    };
+    window.sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+}
+
+export function getSavedAttribution(): SavedAttribution {
+  try {
+    const raw = window.sessionStorage.getItem(ATTRIBUTION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedAttribution>;
+      return {
+        affiliate_code: String(parsed.affiliate_code || ''),
+        utm_source: String(parsed.utm_source || ''),
+        utm_campaign: String(parsed.utm_campaign || '')
+      };
+    }
+  } catch {
+    // Ignore
+  }
+  return { affiliate_code: '', utm_source: '', utm_campaign: '' };
 }
