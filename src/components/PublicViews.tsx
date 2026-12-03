@@ -27,7 +27,9 @@ import {
   Check,
   Award,
   Tag,
-  Save
+  Save,
+  Printer,
+  X
 } from 'lucide-react';
 import { callGas, getSavedAttribution, getStudentSession, isGasOk } from '../lib/gasClient';
 import {
@@ -1182,7 +1184,6 @@ const CourseDetailScreen: React.FC<{
         { includeAuth: false }
       );
       if (isGasOk(res) && res.data) {
-        if (res.data.enrollment) setEnrMeta(res.data.enrollment);
         setCourse(res.data.course);
         setModules(res.data.modules || []);
         const firstFree = (res.data.modules || []).find((m) => m.is_free_preview && (m.video_embed_url || (m.content_type === 'WEBBOOK' && m.content_html)));
@@ -1392,9 +1393,14 @@ const EnrollScreen: React.FC<{
 }> = ({ courseId, onNavigate, onToast }) => {
   const [course, setCourse] = useState<CourseRecord | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [studentName, setStudentName] = useState('');
-  const [studentEmail, setStudentEmail] = useState('');
-  const [studentWhatsapp, setStudentWhatsapp] = useState('');
+  const savedStd = getStudentSession()?.student;
+  const [studentName, setStudentName] = useState(savedStd?.full_name || '');
+  const [studentEmail, setStudentEmail] = useState(savedStd?.email || '');
+  const [studentWhatsapp, setStudentWhatsapp] = useState(savedStd?.whatsapp || '');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount_idr: number } | null>(null);
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [includeOrderBump, setIncludeOrderBump] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [createdEnrollment, setCreatedEnrollment] = useState<{
@@ -1434,9 +1440,14 @@ const EnrollScreen: React.FC<{
         course_id: courseId,
         student_name: studentName.trim(),
         student_email: studentEmail.trim(),
-        student_whatsapp: studentWhatsapp.trim()
+        student_whatsapp: studentWhatsapp.trim(),
+        coupon_code: appliedCoupon ? appliedCoupon.code : '',
+        include_order_bump: includeOrderBump,
+        affiliate_code: getSavedAttribution().affiliate_code,
+        utm_source: getSavedAttribution().utm_source,
+        utm_campaign: getSavedAttribution().utm_campaign
       },
-      { includeAuth: false }
+      getStudentSession() ? { authRole: 'student' } : { includeAuth: false }
     );
 
     setSubmitting(false);
@@ -1934,6 +1945,7 @@ const LearningWorkspaceScreen: React.FC<{
       );
 
       if (isGasOk(res) && res.data) {
+        if (res.data.enrollment) setEnrMeta(res.data.enrollment);
         setCourse(res.data.course);
         const mods = res.data.modules || [];
         setModules(mods);
