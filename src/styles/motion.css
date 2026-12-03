@@ -1,0 +1,237 @@
+/* ============================================================================
+ * EduMaster Digital — Micro-Interactions, Transitions & Animated Theme Switch
+ * ============================================================================ */
+
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --theme-x: 50vw;
+  --theme-y: 50vh;
+  --theme-r: 150vmax;
+}
+
+/* --- 1. Animated View Transitions API Radial Wipe for Dark/Light Switch --- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: themeRadialReveal 520ms var(--ease-spring) forwards;
+}
+
+@keyframes themeRadialReveal {
+  from {
+    clip-path: circle(0px at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* Smooth fallback for browsers without View Transitions API */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 340ms var(--ease-smooth),
+    color 280ms var(--ease-smooth),
+    border-color 300ms var(--ease-smooth),
+    box-shadow 300ms var(--ease-smooth) !important;
+}
+
+/* Animated Sun <-> Moon toggle icon */
+.theme-toggle-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms var(--ease-spring), background-color 220ms var(--ease-smooth);
+}
+
+.theme-toggle-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.94);
+}
+
+.theme-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: themeIconPop 380ms var(--ease-spring);
+}
+
+@keyframes themeIconPop {
+  0% {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* --- 2. Page / Route Enter Animation --- */
+.animate-page-enter {
+  animation: pageEnter 380ms var(--ease-spring) both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- 3. Scroll Reveal & Staggered Cascade --- */
+.reveal-base {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms var(--ease-spring),
+    transform 540ms var(--ease-spring);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 70ms; }
+.reveal-delay-2 { transition-delay: 140ms; }
+.reveal-delay-3 { transition-delay: 210ms; }
+.reveal-delay-4 { transition-delay: 280ms; }
+
+/* --- 4. Tactile Card & Button Micro-Interactions --- */
+.card-interactive {
+  transition:
+    transform 260ms var(--ease-spring),
+    box-shadow 260ms var(--ease-spring),
+    border-color 220ms var(--ease-smooth);
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--outline) 22%, transparent);
+  border-color: var(--outline);
+}
+
+.btn-micro {
+  transition:
+    transform 180ms var(--ease-spring),
+    background-color 200ms var(--ease-smooth),
+    box-shadow 200ms var(--ease-smooth);
+}
+
+.btn-micro:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.btn-micro:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* --- 5. Progress Bar Shimmer & Live Pulse --- */
+.progress-bar-animated {
+  position: relative;
+  overflow: hidden;
+  transition: width 600ms var(--ease-spring);
+}
+
+.progress-bar-animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: progressShimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(140%); }
+}
+
+.float-gentle {
+  animation: floatGentle 4.8s ease-in-out infinite;
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.pulse-dot {
+  position: relative;
+}
+
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: pulseRing 2s ease-out infinite;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.8); opacity: 0.45; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* --- 6. Smooth FAQ Accordion --- */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-spring);
+}
+
+.accordion-content[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root),
+  .animate-page-enter,
+  .theme-icon-wrap,
+  .float-gentle,
+  .pulse-dot::after,
+  .progress-bar-animated::after {
+    animation: none !important;
+  }
+  .reveal-base {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .card-interactive,
+  .btn-micro,
+  .accordion-content {
+    transition: none !important;
+  }
+}
