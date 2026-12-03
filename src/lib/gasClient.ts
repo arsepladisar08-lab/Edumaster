@@ -1,24 +1,20 @@
 // FILE: src/lib/gasClient.ts
 // Single decoupled transport to Google Apps Script /exec (POST text/plain;charset=utf-8)
-import type { ActionName, GasEnvelope, SessionInfo, StudentProfile } from '../types/contract';
+import type { ActionName, GasEnvelope, SessionInfo } from '../types/contract';
 
 const SESSION_STORAGE_KEY = 'edumaster_admin_session_v1';
-const STUDENT_SESSION_KEY = 'edumaster_student_session_v1';
 const RUNTIME_URL_KEY = 'edumaster_sim_exec_url';
 const REQUEST_TIMEOUT_MS = 20000;
 
-export interface StoredStudentSession {
-  session: SessionInfo;
-  student: StudentProfile;
-}
-
 let memorySession: SessionInfo | null = null;
-let memoryStudentSession: StoredStudentSession | null = null;
 let runtimeOverrideUrl = '';
 
 const ENV_EXEC_URL = String(import.meta.env.VITE_GAS_EXEC_URL || '').trim();
-export const GOOGLE_CLIENT_ID = String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
+/**
+ * Gate W-09: Simulation / demo controls are strictly disabled when a real
+ * production /exec URL is configured in VITE_GAS_EXEC_URL.
+ */
 export function isSimulationMode(): boolean {
   if (!ENV_EXEC_URL) return true;
   if (ENV_EXEC_URL.includes('REPLACE_WITH_DEPLOYMENT_ID')) return true;
@@ -26,7 +22,9 @@ export function isSimulationMode(): boolean {
 }
 
 export function getExecUrl(): string {
-  if (!isSimulationMode()) return ENV_EXEC_URL;
+  if (!isSimulationMode()) {
+    return ENV_EXEC_URL;
+  }
   if (runtimeOverrideUrl) return runtimeOverrideUrl;
   try {
     const saved = window.sessionStorage.getItem(RUNTIME_URL_KEY);
@@ -50,7 +48,7 @@ export function setRuntimeExecUrl(url: string): void {
       window.sessionStorage.removeItem(RUNTIME_URL_KEY);
     }
   } catch {
-    // Ignore
+    // Ignore sessionStorage restrictions
   }
 }
 
@@ -66,7 +64,7 @@ export function getSession(): SessionInfo | null {
       }
     }
   } catch {
-    // Ignore
+    // Ignore sessionStorage restrictions
   }
   return null;
 }
@@ -76,7 +74,7 @@ export function saveSession(session: SessionInfo): void {
   try {
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   } catch {
-    // Keep in memory
+    // Keep token in JS memory even if sessionStorage is unavailable
   }
 }
 
@@ -84,41 +82,6 @@ export function clearSession(): void {
   memorySession = null;
   try {
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-export function getStudentSession(): StoredStudentSession | null {
-  if (memoryStudentSession) return memoryStudentSession;
-  try {
-    const raw = window.sessionStorage.getItem(STUDENT_SESSION_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as StoredStudentSession;
-      if (parsed && parsed.session && parsed.session.token) {
-        memoryStudentSession = parsed;
-        return parsed;
-      }
-    }
-  } catch {
-    // Ignore
-  }
-  return null;
-}
-
-export function saveStudentSession(data: StoredStudentSession): void {
-  memoryStudentSession = data;
-  try {
-    window.sessionStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(data));
-  } catch {
-    // Keep in memory
-  }
-}
-
-export function clearStudentSession(): void {
-  memoryStudentSession = null;
-  try {
-    window.sessionStorage.removeItem(STUDENT_SESSION_KEY);
   } catch {
     // Ignore
   }
@@ -139,7 +102,6 @@ export interface CallGasOptions {
   requireIdem?: boolean;
   idemKey?: string;
   includeAuth?: boolean;
-  authRole?: 'admin' | 'student';
   retryable?: boolean;
 }
 
@@ -157,9 +119,7 @@ const MUTATION_ACTIONS = new Set<ActionName>([
   'progress.record',
   'file.upload',
   'file.delete',
-  'admin.purgeSeed',
-  'student.register',
-  'student.claimToken'
+  'admin.purgeSeed'
 ]);
 
 export async function callGas<T = unknown>(
@@ -180,14 +140,7 @@ export async function callGas<T = unknown>(
 
   const isMutation = options.requireIdem ?? MUTATION_ACTIONS.has(action);
   const idem = isMutation ? options.idemKey || generateIdemKey() : null;
-  const authRole = options.authRole || 'admin';
-  const authToken =
-    options.includeAuth === false
-      ? null
-      : authRole === 'student'
-        ? getStudentSession()?.session.token || null
-        : getSession()?.token || null;
-
+  const session = options.includeAuth === false ? null : getSession();
   const canRetry = options.retryable ?? (!isMutation || Boolean(idem));
   const maxRetries = canRetry ? 2 : 0;
 
@@ -206,7 +159,7 @@ export async function callGas<T = unknown>(
         body: JSON.stringify({
           action,
           v: 1,
-          auth: authToken,
+          auth: session ? session.token : null,
           idem,
           payload
         })
@@ -227,12 +180,9 @@ export async function callGas<T = unknown>(
         };
       }
 
+      // Clear session strictly when server flags meta.sessionExpired === true
       if (envelope.code === 'FORBIDDEN' && envelope.meta?.sessionExpired === true) {
-        if (authRole === 'student') {
-          clearStudentSession();
-        } else {
-          clearSession();
-        }
+        clearSession();
       }
 
       if (envelope.code === 'LOCK_TIMEOUT' && attempt < maxRetries) {

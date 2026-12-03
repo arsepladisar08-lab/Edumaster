@@ -17,16 +17,9 @@ import {
   AlertCircle,
   RefreshCw,
   FileText,
-  ChevronRight,
-  ChevronDown,
-  Sparkles,
-  Layers,
-  ShieldCheck,
-  BarChart3,
-  GraduationCap,
-  Check
+  ChevronRight
 } from 'lucide-react';
-import { callGas, getStudentSession, isGasOk } from '../lib/gasClient';
+import { callGas, isGasOk } from '../lib/gasClient';
 import {
   driveImageFallbackUrl,
   driveImageUrl,
@@ -37,7 +30,6 @@ import { createSvgFallbackDataUri, MEDIA_PLACEHOLDERS } from '../lib/mediaPlaceh
 import { ImageUploader } from './ImageUploader';
 import { StatusBadge } from './StatusBadge';
 import { WebBookReader } from './WebBookReader';
-import { Reveal } from './Reveal';
 import type {
   CourseRecord,
   EnrollmentRecord,
@@ -51,12 +43,11 @@ export type PublicRoute =
   | { view: 'course_detail'; slug: string }
   | { view: 'enroll'; courseId: string }
   | { view: 'learn_portal' }
-  | { view: 'learn_workspace'; token?: string; enrollmentId?: string };
+  | { view: 'learn_workspace'; token: string };
 
 interface PublicViewsProps {
   route: PublicRoute;
   onNavigate: (next: PublicRoute) => void;
-  onOpenStudentPortal: () => void;
   onToast: (variant: ToastVariant, title: string, description?: string) => void;
 }
 
@@ -64,20 +55,12 @@ function getSafeCourseThumb(course: CourseRecord): string {
   if (course.thumbnail_file_id) {
     return driveImageUrl(course.thumbnail_file_id, 640);
   }
-  if (course.thumbnail_file_url && course.thumbnail_file_url.startsWith('https://')) {
-    return course.thumbnail_file_url;
-  }
   return MEDIA_PLACEHOLDERS.courseCover.url;
 }
 
-export const PublicViews: React.FC<PublicViewsProps> = ({
-  route,
-  onNavigate,
-  onOpenStudentPortal,
-  onToast
-}) => {
+export const PublicViews: React.FC<PublicViewsProps> = ({ route, onNavigate, onToast }) => {
   if (route.view === 'catalog') {
-    return <CatalogScreen onNavigate={onNavigate} onOpenStudentPortal={onOpenStudentPortal} />;
+    return <CatalogScreen onNavigate={onNavigate} />;
   }
   if (route.view === 'course_detail') {
     return <CourseDetailScreen slug={route.slug} onNavigate={onNavigate} />;
@@ -86,50 +69,19 @@ export const PublicViews: React.FC<PublicViewsProps> = ({
     return <EnrollScreen courseId={route.courseId} onNavigate={onNavigate} onToast={onToast} />;
   }
   if (route.view === 'learn_portal') {
-    return <LearnPortalScreen onNavigate={onNavigate} onOpenStudentPortal={onOpenStudentPortal} />;
+    return <LearnPortalScreen onNavigate={onNavigate} />;
   }
-  return (
-    <LearningWorkspaceScreen
-      token={route.token}
-      enrollmentId={route.enrollmentId}
-      onNavigate={onNavigate}
-      onOpenStudentPortal={onOpenStudentPortal}
-      onToast={onToast}
-    />
-  );
+  return <LearningWorkspaceScreen token={route.token} onNavigate={onNavigate} onToast={onToast} />;
 };
 
-/* ---------- S01: High-Conversion Soft-Selling Landing Page + Live Data Catalog ---------- */
-const LANDING_FAQS = [
-  {
-    q: 'Apa bedanya program WebBook Interaktif & Video di EduMaster Digital dengan e-book biasa?',
-    a: 'Materi tidak sekadar dibaca lalu dilupakan. Setiap bab dilengkapi lembar kerja praktis, checklist audit, dan kalkulator penilaian (Weighted Scorecard) yang langsung tersimpan ke akun Anda lintas perangkat.'
-  },
-  {
-    q: 'Apakah saya bisa mencoba materi sebelum mendaftar penuh?',
-    a: 'Bisa. Program unggulan kami menyediakan pratinjau gratis (seperti Bab 1 WebBook atau video pengantar) langsung di halaman detail kursus agar Anda dapat menilai kualitas metodologinya terlebih dahulu.'
-  },
-  {
-    q: 'Bagaimana cara mengakses ulang materi dan jawaban lembar kerja saya?',
-    a: 'Cukup masuk sekali ke Dashboard Peserta menggunakan Akun Google atau Username & Password Anda. Seluruh progres modul dan isian lembar kerja otomatis tersinkronisasi aman di Google Sheets.'
-  },
-  {
-    q: 'Berapa lama akses materi setelah pembayaran diverifikasi?',
-    a: 'Setelah pembayaran disetujui admin, akses ruang belajar dan seluruh pembaruan materi pada program tersebut langsung aktif di Dashboard Peserta Anda.'
-  }
-];
-
-const CatalogScreen: React.FC<{
-  onNavigate: (r: PublicRoute) => void;
-  onOpenStudentPortal: () => void;
-}> = ({ onNavigate, onOpenStudentPortal }) => {
+/* ---------- S01: Katalog Kursus Publik (/) — Lime Forest ---------- */
+const CatalogScreen: React.FC<{ onNavigate: (r: PublicRoute) => void }> = ({ onNavigate }) => {
   const [courses, setCourses] = useState<CourseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Semua');
   const [level, setLevel] = useState('Semua');
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const loadCourses = async () => {
     setLoading(true);
@@ -154,11 +106,6 @@ const CatalogScreen: React.FC<{
   const categories = ['Semua', ...Array.from(new Set(courses.map((c) => c.category).filter(Boolean)))];
   const levels = ['Semua', ...Array.from(new Set(courses.map((c) => c.level).filter(Boolean)))];
 
-  const totalMinutes = courses.reduce((acc, c) => acc + Number(c.duration_minutes || 0), 0);
-  const totalModules = courses.reduce((acc, c) => acc + Number(c.module_count || 0), 0);
-  const featuredCourse =
-    courses.find((c) => c.slug === 'sistem-radar-hr') || courses[0] || null;
-
   const filtered = courses.filter((c) => {
     if (category !== 'Semua' && c.category !== category) return false;
     if (level !== 'Semua' && c.level !== level) return false;
@@ -170,479 +117,271 @@ const CatalogScreen: React.FC<{
     return true;
   });
 
-  const scrollToCatalog = () => {
-    const el = document.getElementById('katalog-program');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
-    <div className="space-y-16 pb-20">
-      {/* SECTION 1: Soft-Selling Expert Hero + Live Data Snapshot */}
-      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-16">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--outline)] bg-[var(--bg-interactive)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--text-primary)]">
-              <span className="pulse-dot h-2 w-2 rounded-full bg-[var(--secondary-solid)]" aria-hidden="true" />
-              <span>Kurikulum Praktis Berbasis Sistem &amp; Lembar Kerja Live</span>
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6 lg:py-12">
+      {/* Split Lime Forest Hero */}
+      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-bold text-[var(--script-accent)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent-solid)] ring-1 ring-[var(--outline)]" aria-hidden="true" />
+            Platform Kursus Online Terstruktur
+          </div>
+          <h1 className="font-editorial text-3xl font-extrabold leading-[1.12] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+            Belajar Terarah, Lihat{' '}
+            <span className="font-script text-4xl font-bold text-[var(--script-accent)] sm:text-6xl">
+              isi kursusnya
+            </span>{' '}
+            dan Pantau Progresmu
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+            Jelajahi katalog kursus EduMaster Digital, coba pratinjau{' '}
+            <span className="font-script text-xl font-bold text-[var(--script-accent)]">
+              lesson pertama tanpa login
+            </span>
+            , lalu lanjutkan belajar dengan modul video dan materi digital terstruktur.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="#katalog-kursus"
+              className="lf-shadow-sm lf-press inline-flex min-h-[46px] items-center justify-center rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-6 py-2.5 text-sm font-bold text-[var(--accent-text-on-solid)]"
+            >
+              Jelajahi Katalog
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate({ view: 'learn_portal' })}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--outline)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
+            >
+              <KeyRound size={16} aria-hidden="true" />
+              Cek Status &amp; Ruang Belajar
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2 border-t border-[var(--border-subtle)] pt-4 text-xs font-semibold text-[var(--text-helper)] sm:grid-cols-3">
+            <span className="flex items-center gap-1.5">
+              <BookOpen size={15} className="text-[var(--script-accent)]" aria-hidden="true" />
+              Katalog Silabus Terstruktur
+            </span>
+            <span className="flex items-center gap-1.5">
+              <PlayCircle size={15} className="text-[var(--script-accent)]" aria-hidden="true" />
+              Pemutar Video &amp; Materi Digital
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 size={15} className="text-[var(--script-accent)]" aria-hidden="true" />
+              Pelacakan Progres Mandiri
+            </span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5">
+          <div className="lf-shadow relative aspect-[16/10] overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-surface)]">
+            <img
+              src={MEDIA_PLACEHOLDERS.heroCover.url}
+              alt={MEDIA_PLACEHOLDERS.heroCover.alt}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src =
+                  createSvgFallbackDataUri('EduMaster Digital');
+              }}
+              className="h-full w-full object-cover"
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 p-4 text-xs text-white"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(20,34,24,0.88), rgba(20,34,24,0.12))'
+              }}
+            >
+              <span className="font-bold text-[#D9F25C]">EduMaster Digital</span> — Gambar ilustrasi contoh
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filter & Search Toolbar */}
+      <section id="katalog-kursus" className="space-y-6">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)]">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="relative flex-1">
+              <label htmlFor="catalog-search" className="sr-only">
+                Cari kursus
+              </label>
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-helper)]"
+                aria-hidden="true"
+              />
+              <input
+                id="catalog-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari judul kursus, topik, atau pengajar..."
+                className="min-h-[42px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] pl-10 pr-3.5 text-base text-[var(--text-primary)] sm:text-sm"
+              />
             </div>
 
-            <h1 className="font-editorial text-4xl font-extrabold leading-[1.12] tracking-tight text-[var(--text-primary)] sm:text-5xl">
-              Bangun sistem kerja yang rapi —{' '}
-              <span className="font-script text-5xl font-bold text-[var(--script-accent)] sm:text-6xl">
-                tanpa harus menebak sendirian.
-              </span>
-            </h1>
-
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
-              Kebanyakan materi bisnis hanya berhenti di teori. Di <strong>EduMaster Digital</strong>, setiap program memadukan panduan terstruktur, <strong>WebBook Interaktif</strong>, dan lembar kerja praktik yang langsung tersimpan ke akun Anda — sehingga setiap menit belajar langsung menjadi keputusan nyata.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={scrollToCatalog}
-                className="btn-micro lf-shadow-sm lf-press inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-6 py-3 text-sm font-extrabold text-[var(--accent-text-on-solid)]"
+            <div className="flex items-center gap-2">
+              <label htmlFor="catalog-level" className="text-xs font-semibold text-[var(--text-helper)]">
+                Tingkat:
+              </label>
+              <select
+                id="catalog-level"
+                value={level}
+                onChange={(e) => setLevel(e.target.value)}
+                className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 text-base text-[var(--text-primary)] sm:text-sm"
               >
-                <Sparkles size={16} aria-hidden="true" />
-                Jelajahi Program Unggulan
-              </button>
-              {featuredCourse && (
+                {levels.map((lv) => (
+                  <option key={lv} value={lv}>
+                    {lv}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {categories.map((cat) => {
+              const active = cat === category;
+              return (
                 <button
+                  key={cat}
                   type="button"
-                  onClick={() => onNavigate({ view: 'course_detail', slug: featuredCourse.slug })}
-                  className="btn-micro inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 border-[var(--outline)] bg-[var(--bg-base)] px-5 py-3 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-[var(--outline)] bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:bg-[var(--bg-interactive)]'
+                  }`}
                 >
-                  <BookOpen size={16} aria-hidden="true" />
-                  Coba Pratinjau Gratis
+                  {cat}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={onOpenStudentPortal}
-                className="btn-micro inline-flex min-h-[48px] items-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold text-[var(--script-accent)] hover:bg-[var(--bg-interactive)]"
-              >
-                <GraduationCap size={16} aria-hidden="true" />
-                Dashboard Peserta
-              </button>
-            </div>
-
-            {/* Live Informative Data Strip */}
-            <div className="grid grid-cols-3 gap-3 pt-3 sm:max-w-lg">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
-                <p className="font-editorial text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
-                  {loading ? '—' : courses.length}
-                </p>
-                <p className="text-[11px] font-semibold text-[var(--text-helper)]">Program Aktif</p>
-              </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
-                <p className="font-editorial text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
-                  {loading ? '—' : totalModules || '8+'}
-                </p>
-                <p className="text-[11px] font-semibold text-[var(--text-helper)]">Modul &amp; Bab Praktik</p>
-              </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
-                <p className="font-editorial text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
-                  {loading ? '—' : `${totalMinutes}m`}
-                </p>
-                <p className="text-[11px] font-semibold text-[var(--text-helper)]">Durasi Terkurasi</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Highlight Card: Informative Visual Proof */}
-          <div className="lg:col-span-5">
-            <div className="float-gentle lf-shadow rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-base)] p-5 sm:p-6">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--script-accent)]">
-                  <BarChart3 size={15} aria-hidden="true" />
-                  Rekomendasi Utama
-                </span>
-                <span className="rounded-full border border-[var(--outline)] bg-[var(--accent-solid)] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--accent-text-on-solid)]">
-                  Bab 1 Gratis
-                </span>
-              </div>
-
-              {featuredCourse ? (
-                <div className="mt-4 space-y-4">
-                  <div className="aspect-[16/10] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-interactive)]">
-                    <img
-                      src={getSafeCourseThumb(featuredCourse)}
-                      alt={featuredCourse.title}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div>
-                    <p className="font-mono text-[11px] font-bold uppercase text-[var(--script-accent)]">
-                      {featuredCourse.category} • {formatDurationMinutes(featuredCourse.duration_minutes)}
-                    </p>
-                    <h2 className="mt-1 font-editorial text-xl font-extrabold text-[var(--text-primary)]">
-                      {featuredCourse.title}
-                    </h2>
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {featuredCourse.summary}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                    <div>
-                      <p className="text-[11px] text-[var(--text-helper)]">Investasi Program</p>
-                      <p className="font-editorial text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                        {formatCurrencyIdr(featuredCourse.price_idr)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ view: 'course_detail', slug: featuredCourse.slug })}
-                      className="btn-micro lf-shadow-sm inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--secondary-solid)] px-4 py-2 text-xs font-bold text-[var(--secondary-text-on-solid)]"
-                    >
-                      Lihat Silabus
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4 space-y-3 py-8 text-center text-xs text-[var(--text-helper)]">
-                  <div className="mx-auto h-10 w-10 animate-pulse rounded-full bg-[var(--bg-interactive)]" />
-                  <p>Memuat sorotan program unggulan...</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 2: Soft-Selling Authority & Informative Comparison Data */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <Reveal>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--script-accent)]">
-              Pendekatan Berbasis Data &amp; Praktik
-            </p>
-            <h2 className="mt-2 font-editorial text-3xl font-extrabold text-[var(--text-primary)]">
-              Kenapa banyak peserta berhenti di bab pertama?
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Bukan karena kurang niat, melainkan karena materi konvensional terpisah dari alat praktiknya. Berikut perbedaan nyata cara belajar di EduMaster Digital:
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-          <Reveal delay={1}>
-            <div className="h-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-helper)]">
-                Pola Belajar Konvensional
-              </p>
-              <ul className="mt-4 space-y-3 text-sm text-[var(--text-secondary)]">
-                {[
-                  'Materi hanya berupa PDF statis atau video panjang tanpa panduan eksekusi.',
-                  'Catatan praktik tersebar di kertas atau file terpisah yang mudah hilang.',
-                  'Sulit mengukur sejauh mana progres implementasi di bisnis atau tim.',
-                  'Harus mencari ulang link materi setiap kali berganti perangkat.'
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--text-helper)]/60" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-
-          <Reveal delay={2}>
-            <div className="lf-shadow h-full rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-interactive)] p-6">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--script-accent)]">
-                Sistem EduMaster Digital
-              </p>
-              <ul className="mt-4 space-y-3 text-sm font-medium text-[var(--text-primary)]">
-                {[
-                  'Setiap bab terstruktur rapi (4–7 menit baca/tonton) + aksi langsung.',
-                  'Lembar kerja interaktif, checklist, & Weighted Scorecard langsung di dalam modul.',
-                  'Progres & jawaban tersinkronisasi aman ke Dashboard Peserta & Google Sheets.',
-                  'Akses 1-klik lewat Akun Google atau Username & Password dari HP maupun laptop.'
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--secondary-solid)] text-[var(--secondary-text-on-solid)]">
-                      <Check size={12} aria-hidden="true" />
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* SECTION 3: Live Informative Course Catalog (#katalog-program) */}
-      <section id="katalog-program" className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
-        <Reveal>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--script-accent)]">
-                Katalog Program Live
-              </p>
-              <h2 className="mt-1 font-editorial text-3xl font-extrabold text-[var(--text-primary)]">
-                Pilih Program yang Sesuai Prioritas Anda
-              </h2>
-            </div>
-            <p className="text-xs font-semibold text-[var(--text-helper)]">
-              Menampilkan <strong className="tabular-nums text-[var(--text-primary)]">{filtered.length}</strong> dari{' '}
-              <strong className="tabular-nums text-[var(--text-primary)]">{courses.length}</strong> program
-            </p>
-          </div>
-        </Reveal>
-
-        {/* Search & Filters */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <label htmlFor="catalog-search" className="sr-only">
-              Cari kursus atau WebBook
-            </label>
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-helper)]"
-              aria-hidden="true"
-            />
-            <input
-              id="catalog-search"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari judul, topik, atau instruktur..."
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] pl-10 pr-4 text-base text-[var(--text-primary)] sm:text-sm"
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Filter kategori"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 text-sm font-semibold text-[var(--text-primary)]"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  Kategori: {c}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Filter tingkat"
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 text-sm font-semibold text-[var(--text-primary)]"
-            >
-              {levels.map((l) => (
-                <option key={l} value={l}>
-                  Tingkat: {l}
-                </option>
-              ))}
-            </select>
+              );
+            })}
           </div>
         </div>
 
+        {/* States: LOADING / ERROR / EMPTY / DATA */}
         {loading ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="h-80 animate-pulse rounded-2xl bg-[var(--bg-interactive)]" />
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="animate-pulse overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+              >
+                <div className="aspect-[16/10] bg-[var(--bg-interactive)]" />
+                <div className="space-y-3 p-5">
+                  <div className="h-4 w-1/3 rounded bg-[var(--bg-interactive)]" />
+                  <div className="h-6 w-3/4 rounded bg-[var(--bg-interactive)]" />
+                  <div className="h-4 w-full rounded bg-[var(--bg-interactive)]" />
+                </div>
+              </div>
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
-            <p className="text-sm font-bold text-[var(--danger-soft-text)]">{error}</p>
+          <div
+            role="alert"
+            className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[var(--danger-solid)]/30 bg-[var(--danger-soft-bg)] p-5 text-sm text-[var(--danger-soft-text)] sm:flex-row sm:items-center"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
             <button
               type="button"
               onClick={() => void loadCourses()}
-              className="btn-micro mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--outline)] bg-[var(--bg-base)] px-4 py-2 text-xs font-bold"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)]"
             >
               <RefreshCw size={14} aria-hidden="true" />
-              Coba Lagi
+              Muat Ulang Katalog
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-sm text-[var(--text-helper)]">
-            Tidak ada program yang cocok dengan pencarian Anda.
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-12 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-interactive)] text-[var(--text-primary)]">
+              <BookOpen size={22} aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 font-editorial text-xl font-extrabold text-[var(--text-primary)]">
+              Belum ada kursus yang cocok
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-helper)]">
+              Ubah kata kunci pencarian atau reset filter kategori dan tingkat.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setCategory('Semua');
+                setLevel('Semua');
+              }}
+              className="mt-4 inline-flex min-h-[40px] items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-interactive)]"
+            >
+              Reset Filter
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((course, idx) => (
-              <Reveal key={course.id} delay={((idx % 3) + 1) as 1 | 2 | 3}>
-                <article className="card-interactive flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                  <div className="relative aspect-[16/10] overflow-hidden bg-[var(--bg-interactive)]">
-                    <img
-                      src={getSafeCourseThumb(course)}
-                      alt={course.title}
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (course.thumbnail_file_id && !target.dataset.fb) {
-                          target.dataset.fb = '1';
-                          target.src = driveImageFallbackUrl(course.thumbnail_file_id);
-                        } else {
-                          target.src = createSvgFallbackDataUri(course.title);
-                        }
-                      }}
-                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
-                    <span className="absolute left-3 top-3 rounded-full border border-[var(--outline)] bg-[var(--bg-surface)]/95 px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-primary)] backdrop-blur-sm">
+            {filtered.map((course) => (
+              <article
+                key={course.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--outline)]"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-[var(--bg-interactive)]">
+                  <img
+                    src={getSafeCourseThumb(course)}
+                    alt={course.title}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (course.thumbnail_file_id && !img.dataset.fallbackTried) {
+                        img.dataset.fallbackTried = '1';
+                        img.src = driveImageFallbackUrl(course.thumbnail_file_id, 640);
+                      } else {
+                        img.src = createSvgFallbackDataUri(course.title);
+                      }
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full bg-[var(--bg-interactive)] px-2.5 py-0.5 font-bold text-[var(--text-primary)]">
                       {course.category}
                     </span>
+                    <span className="font-medium text-[var(--text-helper)]">{course.level}</span>
                   </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-helper)]">
-                      <span>{course.level}</span>
-                      <span>•</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock size={12} aria-hidden="true" />
-                        {formatDurationMinutes(course.duration_minutes)}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 line-clamp-2 font-editorial text-lg font-extrabold text-[var(--text-primary)]">
-                      {course.title}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {course.summary}
-                    </p>
-                    <p className="mt-3 text-xs text-[var(--text-helper)]">
-                      Pengajar: <strong className="text-[var(--text-primary)]">{course.instructor_name}</strong>
-                    </p>
-                    <div className="mt-auto flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
-                      <span className="font-editorial text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
-                        {formatCurrencyIdr(course.price_idr)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate({ view: 'course_detail', slug: course.slug })}
-                        className="btn-micro lf-shadow-sm lf-press inline-flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-text-on-solid)]"
-                      >
-                        Detail Program
-                        <ChevronRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
+                  <h2 className="mt-3 font-editorial text-lg font-extrabold leading-snug text-[var(--text-primary)]">
+                    {course.title}
+                  </h2>
+                  <p className="mt-1 text-xs font-medium text-[var(--text-helper)]">
+                    {course.instructor_name}
+                  </p>
+                  <p className="mt-2 line-clamp-2 flex-1 text-sm text-[var(--text-secondary)]">
+                    {course.summary}
+                  </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5 text-xs">
+                    <span className="inline-flex items-center gap-1 font-medium tabular-nums text-[var(--text-helper)]">
+                      <Clock size={14} aria-hidden="true" />
+                      {formatDurationMinutes(course.duration_minutes)} • {course.module_count || 0} modul
+                    </span>
+                    <span className="font-bold tabular-nums text-[var(--text-primary)]">
+                      {formatCurrencyIdr(course.price_idr)}
+                    </span>
                   </div>
-                </article>
-              </Reveal>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ view: 'course_detail', slug: course.slug })}
+                    className="lf-shadow-sm lf-press mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-sm font-bold text-[var(--accent-text-on-solid)]"
+                  >
+                    Lihat Silabus
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}
-      </section>
-
-      {/* SECTION 4: 3-Step Workflow + Smooth FAQ Accordion */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-5">
-            <Reveal>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--script-accent)]">
-                Alur Belajar Tanpa Ribet
-              </p>
-              <h2 className="mt-1 font-editorial text-2xl font-extrabold text-[var(--text-primary)]">
-                3 Langkah Mulai Hari Ini
-              </h2>
-            </Reveal>
-            {[
-              {
-                step: '01',
-                title: 'Coba Pratinjau Gratis & Pilih Program',
-                desc: 'Pelajari silabus dan buka pratinjau Bab 1 gratis untuk memastikan materinya relevan dengan kebutuhan Anda.'
-              },
-              {
-                step: '02',
-                title: 'Daftar & Masuk via Google / Akun Peserta',
-                desc: 'Login praktis dengan Akun Google atau Username & Password. Pendaftaran Anda langsung tertaut otomatis.'
-              },
-              {
-                step: '03',
-                title: 'Praktikkan & Simpan Lembar Kerja',
-                desc: 'Isi checklist, audit, dan scorecard langsung di ruang belajar — seluruh progres tersimpan aman lintas perangkat.'
-              }
-            ].map((s, i) => (
-              <Reveal key={s.step} delay={((i % 3) + 1) as 1 | 2 | 3}>
-                <div className="card-interactive flex gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] font-mono text-xs font-extrabold text-[var(--accent-text-on-solid)]">
-                    {s.step}
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[var(--text-primary)]">{s.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{s.desc}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="space-y-3 lg:col-span-7">
-            <Reveal>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--script-accent)]">
-                Pertanyaan Umum
-              </p>
-              <h2 className="mt-1 font-editorial text-2xl font-extrabold text-[var(--text-primary)]">
-                Hal yang Sering Ditanyakan Peserta
-              </h2>
-            </Reveal>
-            <div className="space-y-2.5 pt-1">
-              {LANDING_FAQS.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={item.q}
-                    className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:border-[var(--outline)]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      aria-expanded={isOpen}
-                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-bold text-[var(--text-primary)]"
-                    >
-                      <span>{item.q}</span>
-                      <ChevronDown
-                        size={16}
-                        aria-hidden="true"
-                        className={`shrink-0 text-[var(--script-accent)] transition-transform duration-300 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    <div className="accordion-content" data-open={isOpen ? 'true' : 'false'}>
-                      <div className="accordion-inner">
-                        <p className="border-t border-[var(--border-subtle)] px-5 py-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {item.a}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 5: Soft-Selling Closing CTA */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <Reveal>
-          <div className="lf-shadow flex flex-col items-start justify-between gap-6 rounded-3xl border-2 border-[var(--outline)] bg-[var(--secondary-solid)] p-7 text-[var(--secondary-text-on-solid)] sm:flex-row sm:items-center sm:p-10">
-            <div className="max-w-xl space-y-2">
-              <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-solid)]">
-                <ShieldCheck size={14} aria-hidden="true" />
-                Siap Mulai Tanpa Tekanan
-              </p>
-              <h2 className="font-editorial text-2xl font-extrabold sm:text-3xl">
-                Mulai dari satu bab hari ini, rasakan bedanya sistem yang terarah.
-              </h2>
-              <p className="text-sm opacity-90">
-                Buat akun peserta gratis dalam 30 detik dengan Google atau Username &amp; Password untuk menyimpan progres belajar Anda.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onOpenStudentPortal}
-                className="btn-micro lf-shadow-sm inline-flex min-h-[46px] items-center gap-2 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-5 py-2.5 text-sm font-extrabold text-[var(--accent-text-on-solid)]"
-              >
-                <Layers size={16} aria-hidden="true" />
-                Masuk / Daftar Peserta
-              </button>
-            </div>
-          </div>
-        </Reveal>
       </section>
     </div>
   );
@@ -1148,7 +887,7 @@ const EnrollScreen: React.FC<{
 };
 
 /* ---------- S04: Portal Cek Status & Akses Siswa (/learn) ---------- */
-const LearnPortalScreen: React.FC<{ onNavigate: (r: PublicRoute) => void; onOpenStudentPortal: () => void }> = ({ onNavigate, onOpenStudentPortal }) => {
+const LearnPortalScreen: React.FC<{ onNavigate: (r: PublicRoute) => void }> = ({ onNavigate }) => {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -1192,11 +931,8 @@ const LearnPortalScreen: React.FC<{ onNavigate: (r: PublicRoute) => void; onOpen
           Masuk Ruang Belajar &amp; Cek Status
         </h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-          Masukkan kode akses (<code className="font-mono text-xs">tracking_token</code>), atau{' '}
-          <button type="button" onClick={onOpenStudentPortal} className="font-bold text-[var(--script-accent)] underline">
-            masuk dengan Akun Google / Username &amp; Password
-          </button>{' '}
-          untuk membuka Dashboard Peserta.
+          Masukkan kode akses (<code className="font-mono text-xs">tracking_token</code>) yang Anda
+          terima saat mendaftar kursus.
         </p>
 
         <form onSubmit={handleLookup} className="mt-5 space-y-4">
@@ -1288,12 +1024,10 @@ const LearnPortalScreen: React.FC<{ onNavigate: (r: PublicRoute) => void; onOpen
 
 /* ---------- S05: Ruang Belajar & Pemutar Modul Video (/learn/:courseId) ---------- */
 const LearningWorkspaceScreen: React.FC<{
-  token?: string;
-  enrollmentId?: string;
+  token: string;
   onNavigate: (r: PublicRoute) => void;
-  onOpenStudentPortal: () => void;
   onToast: (variant: ToastVariant, title: string, description?: string) => void;
-}> = ({ token, enrollmentId, onNavigate, onOpenStudentPortal, onToast }) => {
+}> = ({ token, onNavigate, onToast }) => {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [course, setCourse] = useState<CourseRecord | null>(null);
@@ -1311,16 +1045,11 @@ const LearningWorkspaceScreen: React.FC<{
     const loadWorkspace = async () => {
       setLoading(true);
       setErrorMsg('');
-      const useStudentSession = Boolean(enrollmentId && !token);
       const res = await callGas<{
         course: CourseRecord;
         modules: ModuleRecord[];
         progress: ProgressSummary;
-      }>(
-        'learning.workspace',
-        useStudentSession ? { enrollment_id: enrollmentId } : { tracking_token: token },
-        useStudentSession ? { authRole: 'student' } : { includeAuth: false }
-      );
+      }>('learning.workspace', { tracking_token: token }, { includeAuth: false });
 
       if (isGasOk(res) && res.data) {
         setCourse(res.data.course);
@@ -1334,7 +1063,7 @@ const LearningWorkspaceScreen: React.FC<{
       setLoading(false);
     };
     void loadWorkspace();
-  }, [token, enrollmentId]);
+  }, [token]);
 
   const activeModule = modules.find((m) => m.id === activeModId) || modules[0] || null;
   const filteredModules = modules.filter((m) =>
@@ -1346,16 +1075,15 @@ const LearningWorkspaceScreen: React.FC<{
     const nextPercent = nextStatus === 'COMPLETED' ? 100 : 50;
     setSavingProgress(true);
 
-    const useStudentSession = Boolean(enrollmentId && !token);
     const res = await callGas<{ progress: ProgressSummary }>(
       'progress.record',
       {
-        ...(useStudentSession ? { enrollment_id: enrollmentId } : { tracking_token: token }),
+        tracking_token: token,
         module_id: mod.id,
         completion_status: nextStatus,
         watched_percent: nextPercent
       },
-      useStudentSession ? { authRole: 'student' } : { includeAuth: false }
+      { includeAuth: false }
     );
 
     setSavingProgress(false);
@@ -1382,17 +1110,16 @@ const LearningWorkspaceScreen: React.FC<{
     const currentPercent = currentStatus === 'COMPLETED' ? 100 : Math.max(50, mod.watched_percent || 50);
     setSavingProgress(true);
 
-    const useStudentSession = Boolean(enrollmentId && !token);
     const res = await callGas<{ progress: ProgressSummary }>(
       'progress.record',
       {
-        ...(useStudentSession ? { enrollment_id: enrollmentId } : { tracking_token: token }),
+        tracking_token: token,
         module_id: mod.id,
         completion_status: currentStatus,
         watched_percent: currentPercent,
         worksheet_answers_json: answersJson
       },
-      useStudentSession ? { authRole: 'student' } : { includeAuth: false }
+      { includeAuth: false }
     );
 
     setSavingProgress(false);
@@ -1446,13 +1173,11 @@ const LearningWorkspaceScreen: React.FC<{
         <div>
           <button
             type="button"
-            onClick={() =>
-              getStudentSession() ? onOpenStudentPortal() : onNavigate({ view: 'learn_portal' })
-            }
+            onClick={() => onNavigate({ view: 'learn_portal' })}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-helper)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
-            {getStudentSession() ? 'Kembali ke Dashboard Peserta' : 'Portal Siswa'}
+            Portal Siswa
           </button>
           <h1 className="mt-1 font-editorial text-2xl font-extrabold text-[var(--text-primary)]">
             {course.title}
