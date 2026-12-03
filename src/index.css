@@ -18,3 +18,5 @@
     font-family: var(--font-script);
   }
 }
+
+@import './styles/webbook.css';

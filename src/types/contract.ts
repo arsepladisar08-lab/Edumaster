@@ -28,6 +28,7 @@ export interface GasEnvelope<T = unknown> {
 
 export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type ModuleStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type ModuleContentType = 'VIDEO' | 'WEBBOOK';
 export type PaymentStatus =
   | 'PENDING_PAYMENT'
   | 'WAITING_VERIFICATION'
@@ -89,6 +90,8 @@ export interface ModuleRecord {
   title: string;
   description: string;
   video_embed_url?: string;
+  content_type?: ModuleContentType;
+  content_html?: string;
   duration_minutes: number;
   material_file_id?: string;
   material_file_url?: string;
@@ -101,6 +104,7 @@ export interface ModuleRecord {
   completion_status?: CompletionStatus;
   watched_percent?: number;
   completed_at?: string;
+  worksheet_answers_json?: string;
 }
 
 export interface ProgressSummary {

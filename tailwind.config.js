@@ -6,6 +6,7 @@ export default {
       fontFamily: {
         sans: ['var(--font-sans)'],
         display: ['var(--font-display)'],
+        script: ['var(--font-script)'],
         mono: ['var(--font-mono)']
       }
     }

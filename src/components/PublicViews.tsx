@@ -29,6 +29,7 @@ import {
 import { createSvgFallbackDataUri, MEDIA_PLACEHOLDERS } from '../lib/mediaPlaceholders';
 import { ImageUploader } from './ImageUploader';
 import { StatusBadge } from './StatusBadge';
+import { WebBookReader } from './WebBookReader';
 import type {
   CourseRecord,
   EnrollmentRecord,
@@ -409,7 +410,7 @@ const CourseDetailScreen: React.FC<{
       if (isGasOk(res) && res.data) {
         setCourse(res.data.course);
         setModules(res.data.modules || []);
-        const firstFree = (res.data.modules || []).find((m) => m.is_free_preview && m.video_embed_url);
+        const firstFree = (res.data.modules || []).find((m) => m.is_free_preview && (m.video_embed_url || (m.content_type === 'WEBBOOK' && m.content_html)));
         setPreviewMod(firstFree || null);
       } else {
         setError(res.message || 'Kursus tidak ditemukan.');
@@ -476,7 +477,19 @@ const CourseDetailScreen: React.FC<{
             <p className="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">{course.summary}</p>
           </div>
 
-          {previewMod && previewMod.video_embed_url && (
+          {previewMod && previewMod.content_type === 'WEBBOOK' && previewMod.content_html ? (
+            <div className="space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--script-accent)]">
+                Pratinjau Gratis WebBook — Modul {previewMod.module_order}
+              </p>
+              <WebBookReader
+                moduleId={previewMod.id}
+                title={previewMod.title}
+                contentHtml={previewMod.content_html}
+                readOnlyPreview
+              />
+            </div>
+          ) : previewMod && previewMod.video_embed_url ? (
             <div className="overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-interactive)] px-4 py-3">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
@@ -494,7 +507,7 @@ const CourseDetailScreen: React.FC<{
                 />
               </div>
             </div>
-          )}
+          ) : null}
 
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <h2 className="font-editorial text-xl font-extrabold text-[var(--text-primary)]">
@@ -1092,6 +1105,44 @@ const LearningWorkspaceScreen: React.FC<{
     }
   };
 
+  const saveWorksheetAnswers = async (mod: ModuleRecord, answersJson: string) => {
+    const currentStatus = mod.completion_status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS';
+    const currentPercent = currentStatus === 'COMPLETED' ? 100 : Math.max(50, mod.watched_percent || 50);
+    setSavingProgress(true);
+
+    const res = await callGas<{ progress: ProgressSummary }>(
+      'progress.record',
+      {
+        tracking_token: token,
+        module_id: mod.id,
+        completion_status: currentStatus,
+        watched_percent: currentPercent,
+        worksheet_answers_json: answersJson
+      },
+      { includeAuth: false }
+    );
+
+    setSavingProgress(false);
+    if (isGasOk(res) && res.data) {
+      setProgress(res.data.progress);
+      setModules((prev) =>
+        prev.map((item) =>
+          item.id === mod.id
+            ? {
+                ...item,
+                completion_status: currentStatus,
+                watched_percent: currentPercent,
+                worksheet_answers_json: answersJson
+              }
+            : item
+        )
+      );
+      onToast('success', 'Jawaban tersimpan ke Google Sheets', 'Progres lembar kerja Anda aman tersinkronisasi.');
+    } else {
+      onToast('error', 'Gagal menyimpan jawaban', res.message);
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
@@ -1158,21 +1209,32 @@ const LearningWorkspaceScreen: React.FC<{
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
-            <div className="lf-shadow aspect-video overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[#142218]">
-              {activeModule.video_embed_url ? (
-                <iframe
-                  src={activeModule.video_embed_url}
-                  title={activeModule.title}
-                  className="h-full w-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-[#C4D1C7]">
-                  Tautan video belum tersedia untuk modul ini.
-                </div>
-              )}
-            </div>
+            {activeModule.content_type === 'WEBBOOK' && activeModule.content_html ? (
+              <WebBookReader
+                moduleId={activeModule.id}
+                title={activeModule.title}
+                contentHtml={activeModule.content_html}
+                initialAnswersJson={activeModule.worksheet_answers_json}
+                saving={savingProgress}
+                onSaveAnswers={(jsonStr) => saveWorksheetAnswers(activeModule, jsonStr)}
+              />
+            ) : (
+              <div className="lf-shadow aspect-video overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[#142218]">
+                {activeModule.video_embed_url ? (
+                  <iframe
+                    src={activeModule.video_embed_url}
+                    title={activeModule.title}
+                    className="h-full w-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-[#C4D1C7]">
+                    Tautan video belum tersedia untuk modul ini.
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-start sm:justify-between">
               <div>

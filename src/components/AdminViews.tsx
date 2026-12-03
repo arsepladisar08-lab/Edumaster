@@ -34,6 +34,7 @@ import type {
   CourseStatus,
   EnrollmentRecord,
   ModuleRecord,
+  ModuleContentType,
   ModuleStatus,
   SessionInfo
 } from '../types/contract';
@@ -1333,7 +1334,9 @@ const ModuleManagerDrawer: React.FC<{
   const [editingMod, setEditingMod] = useState<ModuleRecord | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [contentType, setContentType] = useState<ModuleContentType>('VIDEO');
   const [videoUrl, setVideoUrl] = useState('');
+  const [contentHtml, setContentHtml] = useState('');
   const [order, setOrder] = useState('1');
   const [duration, setDuration] = useState('30');
   const [isFree, setIsFree] = useState(false);
@@ -1344,7 +1347,9 @@ const ModuleManagerDrawer: React.FC<{
     setEditingMod(null);
     setTitle('');
     setDescription('');
+    setContentType('VIDEO');
     setVideoUrl('');
+    setContentHtml('');
     setOrder(String(modules.length + 1));
     setDuration('30');
     setIsFree(false);
@@ -1360,7 +1365,9 @@ const ModuleManagerDrawer: React.FC<{
       module_order: Number(order) || 1,
       title: title.trim(),
       description: description.trim(),
+      content_type: contentType,
       video_embed_url: videoUrl.trim(),
+      content_html: contentType === 'WEBBOOK' ? contentHtml.trim() : '',
       duration_minutes: Number(duration) || 0,
       is_free_preview: isFree,
       status
@@ -1404,9 +1411,23 @@ const ModuleManagerDrawer: React.FC<{
             <input id="m-desc" value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-base sm:text-sm" />
           </div>
           <div>
-            <label htmlFor="m-video" className="block text-xs font-medium">URL Embed Video (https://)</label>
-            <input id="m-video" type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/embed/..." className="mt-1 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono text-base sm:text-sm" />
+            <label htmlFor="m-type" className="block text-xs font-medium">Tipe Konten Modul</label>
+            <select id="m-type" value={contentType} onChange={(e) => setContentType(e.target.value as ModuleContentType)} className="mt-1 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-base sm:text-sm">
+              <option value="VIDEO">VIDEO (Pemutar Embed)</option>
+              <option value="WEBBOOK">WEBBOOK (Bacaan &amp; Lembar Kerja Interaktif)</option>
+            </select>
           </div>
+          {contentType === 'VIDEO' ? (
+            <div>
+              <label htmlFor="m-video" className="block text-xs font-medium">URL Embed Video (https://)</label>
+              <input id="m-video" type="url" required value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/embed/..." className="mt-1 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono text-base sm:text-sm" />
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="m-html" className="block text-xs font-medium">Konten HTML WebBook (maks. 48.000 karakter)</label>
+              <textarea id="m-html" required rows={6} value={contentHtml} onChange={(e) => setContentHtml(e.target.value)} placeholder="<article><h2>Bab 1...</h2>...</article>" className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 font-mono text-xs" />
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label htmlFor="m-ord" className="block text-xs font-medium">Urutan</label>
