@@ -1,7 +1,7 @@
 // FILE: src/components/PublicViews.tsx
 // Lime Forest Stitch UI — Screens S01 (Catalog), S02 (Course Detail),
 // S03 (Enrollment & Payment Proof), S04 (Student Portal), and S05 (Learning Workspace)
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   BookOpen,
@@ -26,7 +26,8 @@ import {
   GraduationCap,
   Check,
   Award,
-  Tag
+  Tag,
+  Save
 } from 'lucide-react';
 import { callGas, getSavedAttribution, getStudentSession, isGasOk } from '../lib/gasClient';
 import {
@@ -38,10 +39,6 @@ import {
 import { createSvgFallbackDataUri, MEDIA_PLACEHOLDERS } from '../lib/mediaPlaceholders';
 import { ImageUploader } from './ImageUploader';
 import { StatusBadge } from './StatusBadge';
-import { WebBookReader } from './WebBookReader';
-import { Reveal } from './Reveal';
-import { DynamicWatermark } from './DynamicWatermark';
-import { CertificateModal } from './CertificateModal';
 import type {
   CourseRecord,
   EnrollmentRecord,
@@ -49,6 +46,511 @@ import type {
   ProgressSummary
 } from '../types/contract';
 import type { ToastVariant } from './SonnerToast';
+
+
+/* ---------- Inlined Helpers (AI Studio Zero-Missing-Import Safe) ---------- */
+interface RevealProps {
+  children: React.ReactNode;
+  delay?: 0 | 1 | 2 | 3 | 4;
+  className?: string;
+}
+
+const Reveal: React.FC<RevealProps> = ({ children, delay = 0, className = '' }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const delayClass = delay > 0 ? `reveal-delay-${delay}` : '';
+  return (
+    <div
+      ref={ref}
+      className={`reveal-base ${visible ? 'reveal-visible' : ''} ${delayClass} ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
+// Anti-Piracy Dynamic Watermark Overlay for Video & WebBook Readers
+
+interface DynamicWatermarkProps {
+  studentName?: string;
+  studentEmail?: string;
+  enrollmentId?: string;
+}
+
+const POSITIONS = [
+  'top-4 left-4',
+  'top-4 right-4',
+  'bottom-4 left-4',
+  'bottom-4 right-4',
+  'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
+];
+
+const DynamicWatermark: React.FC<DynamicWatermarkProps> = ({
+  studentName,
+  studentEmail,
+  enrollmentId
+}) => {
+  const [posIdx, setPosIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPosIdx((prev) => (prev + 1) % POSITIONS.length);
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const label = [studentName, studentEmail, enrollmentId].filter(Boolean).join(' • ');
+  if (!label) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-10 select-none rounded-lg bg-black/25 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wide text-white/70 backdrop-blur-[1px] transition-all duration-700 ${POSITIONS[posIdx]}`}
+    >
+      Lisensi: {label}
+    </div>
+  );
+};
+
+// Printable E-Certificate Modal with unique serial number & verification copy
+
+
+interface CertificateModalProps {
+  open: boolean;
+  onClose: () => void;
+  certificateNumber: string;
+  issuedAt?: string;
+  studentName: string;
+  courseTitle: string;
+  instructorName: string;
+}
+
+const CertificateModal: React.FC<CertificateModalProps> = ({
+  open,
+  onClose,
+  certificateNumber,
+  issuedAt,
+  studentName,
+  courseTitle,
+  instructorName
+}) => {
+  const [copied, setCopied] = useState(false);
+
+  if (!open) return null;
+
+  const formattedDate = issuedAt
+    ? new Date(issuedAt).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    : new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+  const handleCopySerial = async () => {
+    try {
+      await navigator.clipboard.writeText(certificateNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sertifikat Kelulusan"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+    >
+      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border-2 border-[var(--outline)] bg-[var(--bg-surface)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 print:hidden">
+          <span className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--text-primary)]">
+            <Award size={18} className="text-[var(--script-accent)]" aria-hidden="true" />
+            E-Certificate Kelulusan
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[var(--bg-interactive)]"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Certificate Canvas */}
+        <div className="p-6 sm:p-8">
+          <div className="rounded-2xl border-4 border-double border-[var(--outline)] bg-[var(--bg-base)] p-6 text-center sm:p-10">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-[var(--script-accent)]">
+              EduMaster Digital • Certificate of Completion
+            </p>
+            <h2 className="mt-3 font-editorial text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
+              Sertifikat Kelulusan
+            </h2>
+            <p className="mt-4 text-xs text-[var(--text-helper)]">Diberikan dengan bangga kepada</p>
+            <p className="mt-1 font-script text-4xl font-bold text-[var(--text-primary)] sm:text-5xl">
+              {studentName}
+            </p>
+            <p className="mt-4 text-xs text-[var(--text-secondary)]">
+              Telah menyelesaikan 100% kurikulum &amp; lembar kerja praktik pada program:
+            </p>
+            <p className="mt-1.5 font-editorial text-lg font-extrabold text-[var(--text-primary)] sm:text-xl">
+              {courseTitle}
+            </p>
+
+            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-5 text-left text-xs">
+              <div>
+                <p className="text-[var(--text-helper)]">Pengajar / Penerbit</p>
+                <p className="mt-0.5 font-bold text-[var(--text-primary)]">{instructorName}</p>
+                <p className="text-[11px] text-[var(--text-helper)]">{formattedDate}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[var(--text-helper)]">Nomor Seri Verifikasi</p>
+                <p className="mt-0.5 font-mono font-bold text-[var(--script-accent)]">
+                  {certificateNumber}
+                </p>
+                <p className="text-[11px] text-[var(--text-helper)]">Terverifikasi di Google Sheets</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-base)] px-5 py-3.5 print:hidden">
+          <button
+            type="button"
+            onClick={() => void handleCopySerial()}
+            className="btn-micro inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--outline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)]"
+          >
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? 'Nomor Seri Tersalin' : 'Salin Nomor Seri'}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-micro lf-shadow-sm inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)]"
+          >
+            <Printer size={14} aria-hidden="true" />
+            Cetak / Simpan PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Interactive WebBook Reader with live Weighted Scorecard calculation,
+// worksheet hydration, clipboard export, and Google Sheets sync via progress.record.
+
+
+
+interface WebBookReaderProps {
+  moduleId: string;
+  title: string;
+  contentHtml: string;
+  initialAnswersJson?: string;
+  readOnlyPreview?: boolean;
+  saving?: boolean;
+  onSaveAnswers?: (answersJson: string) => Promise<void>;
+}
+
+type AnswerMap = Record<string, string | boolean>;
+
+function sanitizeWebBookHtml(rawHtml: string): string {
+  if (!rawHtml) return '';
+  return rawHtml
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, '');
+}
+
+function parseAnswersJson(raw?: string): AnswerMap {
+  if (!raw || !raw.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as AnswerMap;
+    }
+  } catch {
+    // Ignore malformed stored JSON
+  }
+  return {};
+}
+
+function recalcScoreTables(root: HTMLElement): void {
+  const tables = root.querySelectorAll<HTMLTableElement>('table.lms-score');
+  tables.forEach((table) => {
+    const totals: number[] = [];
+    const rows = table.querySelectorAll<HTMLTableRowElement>('tbody tr[data-w]');
+    rows.forEach((row) => {
+      const weight = Number(row.getAttribute('data-w') || 0);
+      const inputs = row.querySelectorAll<HTMLInputElement>('input.lms-num');
+      inputs.forEach((inp, colIdx) => {
+        const val = parseFloat(inp.value.replace(',', '.'));
+        const num = Number.isFinite(val) ? val : 0;
+        totals[colIdx] = (totals[colIdx] || 0) + (num * weight) / 100;
+      });
+    });
+    totals.forEach((sum, colIdx) => {
+      const cell = table.querySelector<HTMLElement>(`[data-lms-tot="${colIdx}"]`);
+      if (cell) {
+        cell.textContent = sum.toFixed(2).replace('.', ',');
+      }
+    });
+  });
+}
+
+function collectAnswersFromDom(root: HTMLElement): {
+  answers: AnswerMap;
+  totalFields: number;
+  filledFields: number;
+  formattedLines: string[];
+} {
+  const answers: AnswerMap = {};
+  const formattedLines: string[] = [];
+  const seenRadioKeys = new Set<string>();
+  let totalFields = 0;
+  let filledFields = 0;
+
+  const elements = root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-lms-f]');
+  elements.forEach((el) => {
+    const key = el.getAttribute('data-lms-f') || '';
+    if (!key) return;
+    const label = el.getAttribute('data-lms-l') || el.getAttribute('aria-label') || key;
+
+    if (el instanceof HTMLInputElement && el.type === 'radio') {
+      if (!seenRadioKeys.has(key)) {
+        seenRadioKeys.add(key);
+        totalFields++;
+      }
+      if (el.checked) {
+        answers[key] = el.value;
+        filledFields++;
+        formattedLines.push(`- ${label}: ${el.value}`);
+      }
+    } else if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+      totalFields++;
+      answers[key] = el.checked;
+      if (el.checked) {
+        filledFields++;
+        formattedLines.push(`- [x] ${label}`);
+      }
+    } else {
+      totalFields++;
+      const val = el.value.trim();
+      if (val) {
+        answers[key] = val;
+        filledFields++;
+        formattedLines.push(`- ${label}: ${val}`);
+      }
+    }
+  });
+
+  return { answers, totalFields, filledFields, formattedLines };
+}
+
+const WebBookReader: React.FC<WebBookReaderProps> = ({
+  moduleId,
+  title,
+  contentHtml,
+  initialAnswersJson,
+  readOnlyPreview = false,
+  saving = false,
+  onSaveAnswers
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [totalFields, setTotalFields] = useState(0);
+  const [filledFields, setFilledFields] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const safeHtml = useMemo(() => sanitizeWebBookHtml(contentHtml), [contentHtml]);
+
+  // Hydrate inputs from initialAnswersJson & calculate scorecards whenever module changes
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const saved = parseAnswersJson(initialAnswersJson);
+    const elements = root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-lms-f]');
+    elements.forEach((el) => {
+      const key = el.getAttribute('data-lms-f') || '';
+      if (!key) return;
+      const storedVal = saved[key];
+
+      if (el instanceof HTMLInputElement && el.type === 'radio') {
+        if (storedVal !== undefined) {
+          el.checked = String(storedVal) === el.value;
+        }
+      } else if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+        if (storedVal !== undefined) {
+          el.checked = Boolean(storedVal);
+        }
+      } else if (storedVal !== undefined) {
+        el.value = String(storedVal);
+      }
+    });
+
+    recalcScoreTables(root);
+    const stats = collectAnswersFromDom(root);
+    setTotalFields(stats.totalFields);
+    setFilledFields(stats.filledFields);
+    setDirty(false);
+  }, [moduleId, safeHtml, initialAnswersJson]);
+
+  // Event delegation for live input tracking & scorecard auto-calculation
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const handleChange = () => {
+      recalcScoreTables(root);
+      const stats = collectAnswersFromDom(root);
+      setTotalFields(stats.totalFields);
+      setFilledFields(stats.filledFields);
+      setDirty(true);
+    };
+
+    root.addEventListener('input', handleChange);
+    root.addEventListener('change', handleChange);
+    return () => {
+      root.removeEventListener('input', handleChange);
+      root.removeEventListener('change', handleChange);
+    };
+  }, [moduleId, safeHtml]);
+
+  const handleSave = async () => {
+    if (!containerRef.current || !onSaveAnswers || readOnlyPreview) return;
+    const { answers } = collectAnswersFromDom(containerRef.current);
+    await onSaveAnswers(JSON.stringify(answers));
+    setDirty(false);
+  };
+
+  const handleCopyAnswers = async () => {
+    if (!containerRef.current) return;
+    const { formattedLines } = collectAnswersFromDom(containerRef.current);
+    const header = `Jawaban Lembar Kerja — ${title}\n`;
+    const body =
+      formattedLines.length > 0
+        ? formattedLines.join('\n')
+        : '(Belum ada isian lembar kerja pada bab ini.)';
+    try {
+      await navigator.clipboard.writeText(header + body);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard fallback ignored if blocked
+    }
+  };
+
+  return (
+    <div className="lf-shadow overflow-hidden rounded-2xl border-2 border-[var(--outline)] bg-[var(--bg-surface)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-interactive)] px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--outline)] bg-[var(--accent-solid)] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--accent-text-on-solid)]">
+            <BookOpen size={13} aria-hidden="true" />
+            WebBook Interaktif
+          </span>
+          {totalFields > 0 && (
+            <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+              {filledFields}/{totalFields} isian terisi
+            </span>
+          )}
+          {dirty && !readOnlyPreview && (
+            <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--script-accent)]">
+              Belum disimpan
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {totalFields > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleCopyAnswers()}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--outline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-base)]"
+            >
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copied ? 'Tersalin' : 'Salin Jawaban'}
+            </button>
+          )}
+          {!readOnlyPreview && onSaveAnswers && totalFields > 0 && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave()}
+              className="lf-shadow-sm lf-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-text-on-solid)] disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Save size={14} aria-hidden="true" />
+              )}
+              Simpan ke Sheets
+            </button>
+          )}
+        </div>
+      </div>
+
+      {readOnlyPreview && (
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-2.5 text-xs text-[var(--text-secondary)] sm:px-6">
+          <strong>Mode Pratinjau Gratis:</strong> Anda bisa mencoba mengisi latihan interaktif di bawah ini. Daftar &amp; aktifkan kursus agar jawaban Anda tersimpan permanen di Google Sheets lintas perangkat.
+        </div>
+      )}
+
+      <div
+        ref={containerRef}
+        className="webbook-reader px-5 py-6 sm:px-8 sm:py-7"
+        dangerouslySetInnerHTML={{ __html: safeHtml }}
+      />
+
+      {!readOnlyPreview && onSaveAnswers && totalFields > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-base)] px-4 py-3 sm:px-6">
+          <p className="text-xs text-[var(--text-helper)]">
+            Jawaban lembar kerja &amp; checkpoint bab ini disimpan langsung ke Google Sheets untuk akun Anda.
+          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSave()}
+            className="lf-shadow-sm lf-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[var(--outline)] bg-[var(--accent-solid)] px-4 py-2 text-xs font-bold text-[var(--accent-text-on-solid)] disabled:opacity-50"
+          >
+            {saving ? (
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Save size={14} aria-hidden="true" />
+            )}
+            Simpan Jawaban Lembar Kerja
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export type PublicRoute =
   | { view: 'catalog' }

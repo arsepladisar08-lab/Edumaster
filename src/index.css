@@ -1,10 +1,130 @@
-@import './styles/lime-forest.css';
-@import './styles/webbook.css';
-@import './styles/motion.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* EduMaster Digital — Stitch Lime Forest Design System (Synced with GASLY v2.1.0) */
+:root,
+[data-theme="light"] {
+  --bg-base: #F5F8F4;
+  --bg-surface: #FFFFFF;
+  --bg-interactive: #EEF6D6;
+  --text-primary: #142218;
+  --text-secondary: #3D4B41;
+  --text-helper: #526356;
+  --text-disabled: #8C9B90;
+  --border-subtle: #D4DDD3;
+  --outline: #142218;
+  --border-focus: #142C1E;
+  --accent-solid: #D9F25C;
+  --accent-text-on-solid: #142218;
+  --secondary-solid: #142C1E;
+  --secondary-text-on-solid: #FFFFFF;
+  --script-accent: #2D6A4F;
+  --success-solid: #166534;
+  --success-text-on-solid: #FFFFFF;
+  --success-soft-bg: #DCFCE7;
+  --success-soft-text: #14532D;
+  --warning-solid: #F59E0B;
+  --warning-text-on-solid: #142218;
+  --warning-soft-bg: #FEF3C7;
+  --warning-soft-text: #78350F;
+  --danger-solid: #991B1B;
+  --danger-text-on-solid: #FFFFFF;
+  --danger-soft-bg: #FFE4E6;
+  --danger-soft-text: #881337;
+
+  --shadow-sm: 0 1px 2px rgba(20, 34, 24, 0.06);
+  --shadow-md: 0 8px 20px rgba(20, 34, 24, 0.08);
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-script: 'Caveat', cursive;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --grid-base: 8px;
+}
+
+[data-theme="dark"],
+.dark {
+  --bg-base: #0F1712;
+  --bg-surface: #16211A;
+  --bg-interactive: #213127;
+  --text-primary: #F0F5F1;
+  --text-secondary: #C4D1C7;
+  --text-helper: #95A89A;
+  --text-disabled: #65786A;
+  --border-subtle: #283A2E;
+  --outline: #D9F25C;
+  --border-focus: #D9F25C;
+  --accent-solid: #D9F25C;
+  --accent-text-on-solid: #142218;
+  --secondary-solid: #2D6A4F;
+  --secondary-text-on-solid: #FFFFFF;
+  --script-accent: #86EFAC;
+  --success-solid: #15803D;
+  --success-text-on-solid: #FFFFFF;
+  --success-soft-bg: #052E16;
+  --success-soft-text: #86EFAC;
+  --warning-solid: #F59E0B;
+  --warning-text-on-solid: #0F1712;
+  --warning-soft-bg: #451A03;
+  --warning-soft-text: #FCD34D;
+  --danger-solid: #B91C1C;
+  --danger-text-on-solid: #FFFFFF;
+  --danger-soft-bg: #4C0519;
+  --danger-soft-text: #FDA4AF;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.lf-shadow {
+  box-shadow: 4px 4px 0 0 var(--outline);
+}
+
+.lf-shadow-sm {
+  box-shadow: 2px 2px 0 0 var(--outline);
+}
+
+.lf-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lf-press:hover:not(:disabled) {
+  box-shadow: 1px 1px 0 0 var(--outline);
+  transform: translate(1px, 1px);
+}
+
+.lf-press:active:not(:disabled) {
+  box-shadow: 0 0 0 0 var(--outline);
+  transform: translate(2px, 2px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .lf-press:hover:not(:disabled),
+  .lf-press:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
 
 @layer base {
   body {
@@ -20,3 +140,578 @@
     font-family: var(--font-script);
   }
 }
+
+/* ============================================================================
+ * EduMaster Digital — Interactive WebBook Reader Styles (Lime Forest Integrated)
+ * ============================================================================ */
+
+.webbook-reader {
+  color: var(--text-primary);
+  font-size: 0.96rem;
+  line-height: 1.72;
+}
+
+.webbook-reader article {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.webbook-reader .lms-chh {
+  border-bottom: 2px solid var(--border-subtle);
+  padding-bottom: 1rem;
+}
+
+.webbook-reader .lms-chh .lms-n,
+.webbook-reader .lms-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--script-accent);
+}
+
+.webbook-reader h2 {
+  margin-top: 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.webbook-reader h3 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.webbook-reader h4 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.35rem;
+}
+
+.webbook-reader .lms-lead {
+  margin-top: 0.6rem;
+  font-size: 1rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.webbook-reader .lms-prose p,
+.webbook-reader .lms-body p,
+.webbook-reader .lms-ws p,
+.webbook-reader .lms-sum p {
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.webbook-reader .lms-prose p:last-child,
+.webbook-reader .lms-body p:last-child,
+.webbook-reader .lms-ws p:last-child,
+.webbook-reader .lms-sum p:last-child {
+  margin-bottom: 0;
+}
+
+.webbook-reader ul,
+.webbook-reader ol {
+  padding-left: 1.35rem;
+  margin: 0.5rem 0 0.75rem;
+  color: var(--text-secondary);
+}
+
+.webbook-reader ul {
+  list-style-type: disc;
+}
+
+.webbook-reader ol {
+  list-style-type: decimal;
+}
+
+.webbook-reader li {
+  margin-bottom: 0.35rem;
+}
+
+.webbook-reader strong,
+.webbook-reader b {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Comparison / Versus grid */
+.webbook-reader .lms-vs,
+.webbook-reader .lms-r4,
+.webbook-reader .lms-donts,
+.webbook-reader .lms-outs,
+.webbook-reader .lms-vds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.85rem;
+}
+
+.webbook-reader .lms-vs > div,
+.webbook-reader .lms-r4 > div,
+.webbook-reader .lms-dont,
+.webbook-reader .lms-vd {
+  border-radius: 0.95rem;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-base);
+  padding: 1rem;
+}
+
+.webbook-reader .lms-vs > .g,
+.webbook-reader .lms-hijau {
+  border-color: var(--secondary-solid);
+  background: var(--bg-interactive);
+}
+
+.webbook-reader .lms-vs > .b,
+.webbook-reader .lms-dont,
+.webbook-reader .lms-merah {
+  border-color: #d97757;
+  background: color-mix(in srgb, #d97757 9%, var(--bg-surface));
+}
+
+.webbook-reader .lms-kuning {
+  border-color: #d4a017;
+  background: color-mix(in srgb, #d4a017 11%, var(--bg-surface));
+}
+
+/* Flow / Steps */
+.webbook-reader .lms-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.95rem;
+  border: 1.5px solid var(--outline);
+  background: var(--bg-interactive);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.webbook-reader .lms-arw {
+  color: var(--script-accent);
+  font-weight: 800;
+}
+
+.webbook-reader .lms-st {
+  border-radius: 0.95rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Callouts & Pull quotes */
+.webbook-reader .lms-call,
+.webbook-reader .lms-pull,
+.webbook-reader .lms-says,
+.webbook-reader .lms-focus {
+  border-left: 4px solid var(--secondary-solid);
+  border-radius: 0.75rem;
+  background: var(--bg-interactive);
+  padding: 0.95rem 1.1rem;
+  color: var(--text-primary);
+}
+
+.webbook-reader .lms-pull {
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+/* Tables & Weighted Scorecard */
+.webbook-reader .lms-tw {
+  overflow-x: auto;
+  border-radius: 0.95rem;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.webbook-reader table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  text-align: left;
+}
+
+.webbook-reader th,
+.webbook-reader td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.webbook-reader thead th {
+  background: var(--bg-interactive);
+  font-weight: 800;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.webbook-reader tfoot td {
+  background: var(--bg-interactive);
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Worksheet Box */
+.webbook-reader .lms-ws,
+.webbook-reader .lms-wsx {
+  border-radius: 1rem;
+  border: 2px solid var(--outline);
+  background: var(--bg-base);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.webbook-reader .lms-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.webbook-reader .lms-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.webbook-reader .lms-fld label,
+.webbook-reader .lms-hint {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.webbook-reader .lms-hint {
+  font-weight: 500;
+  color: var(--text-helper);
+}
+
+.webbook-reader textarea,
+.webbook-reader input[type='text'],
+.webbook-reader input[type='number'],
+.webbook-reader .lms-inl {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 0.65rem;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  transition: border-color 0.15s ease;
+}
+
+.webbook-reader textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.webbook-reader input.lms-num {
+  width: 4.75rem;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.webbook-reader textarea:focus,
+.webbook-reader input:focus {
+  outline: none;
+  border-color: var(--outline);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-solid) 45%, transparent);
+}
+
+/* Radio & Checkbox groups */
+.webbook-reader .lms-opt,
+.webbook-reader .lms-chk,
+.webbook-reader .lms-ck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.webbook-reader .lms-opt label,
+.webbook-reader .lms-chk label,
+.webbook-reader .lms-ck label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.webbook-reader input[type='checkbox'],
+.webbook-reader input[type='radio'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--secondary-solid);
+  cursor: pointer;
+}
+
+/* Mini Summary Box */
+.webbook-reader .lms-sum {
+  border-radius: 1rem;
+  border: 2px solid var(--outline);
+  background: var(--bg-interactive);
+  padding: 1.15rem 1.25rem;
+}
+
+
+/* ============================================================================
+ * EduMaster Digital — Micro-Interactions, Transitions & Animated Theme Switch
+ * ============================================================================ */
+
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --theme-x: 50vw;
+  --theme-y: 50vh;
+  --theme-r: 150vmax;
+}
+
+/* --- 1. Animated View Transitions API Radial Wipe for Dark/Light Switch --- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: themeRadialReveal 520ms var(--ease-spring) forwards;
+}
+
+@keyframes themeRadialReveal {
+  from {
+    clip-path: circle(0px at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* Smooth fallback for browsers without View Transitions API */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 340ms var(--ease-smooth),
+    color 280ms var(--ease-smooth),
+    border-color 300ms var(--ease-smooth),
+    box-shadow 300ms var(--ease-smooth) !important;
+}
+
+/* Animated Sun <-> Moon toggle icon */
+.theme-toggle-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms var(--ease-spring), background-color 220ms var(--ease-smooth);
+}
+
+.theme-toggle-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.94);
+}
+
+.theme-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: themeIconPop 380ms var(--ease-spring);
+}
+
+@keyframes themeIconPop {
+  0% {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* --- 2. Page / Route Enter Animation --- */
+.animate-page-enter {
+  animation: pageEnter 380ms var(--ease-spring) both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- 3. Scroll Reveal & Staggered Cascade --- */
+.reveal-base {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms var(--ease-spring),
+    transform 540ms var(--ease-spring);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 70ms; }
+.reveal-delay-2 { transition-delay: 140ms; }
+.reveal-delay-3 { transition-delay: 210ms; }
+.reveal-delay-4 { transition-delay: 280ms; }
+
+/* --- 4. Tactile Card & Button Micro-Interactions --- */
+.card-interactive {
+  transition:
+    transform 260ms var(--ease-spring),
+    box-shadow 260ms var(--ease-spring),
+    border-color 220ms var(--ease-smooth);
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--outline) 22%, transparent);
+  border-color: var(--outline);
+}
+
+.btn-micro {
+  transition:
+    transform 180ms var(--ease-spring),
+    background-color 200ms var(--ease-smooth),
+    box-shadow 200ms var(--ease-smooth);
+}
+
+.btn-micro:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.btn-micro:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* --- 5. Progress Bar Shimmer & Live Pulse --- */
+.progress-bar-animated {
+  position: relative;
+  overflow: hidden;
+  transition: width 600ms var(--ease-spring);
+}
+
+.progress-bar-animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: progressShimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(140%); }
+}
+
+.float-gentle {
+  animation: floatGentle 4.8s ease-in-out infinite;
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.pulse-dot {
+  position: relative;
+}
+
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: pulseRing 2s ease-out infinite;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.8); opacity: 0.45; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* --- 6. Smooth FAQ Accordion --- */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-spring);
+}
+
+.accordion-content[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root),
+  .animate-page-enter,
+  .theme-icon-wrap,
+  .float-gentle,
+  .pulse-dot::after,
+  .progress-bar-animated::after {
+    animation: none !important;
+  }
+  .reveal-base {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .card-interactive,
+  .btn-micro,
+  .accordion-content {
+    transition: none !important;
+  }
+}
+
